@@ -1,0 +1,49 @@
+{
+ "schema": "project/1",
+ "project": {
+  "id": "x",
+  "title_en": "Map"
+ },
+ "parties": [],
+ "sources": [],
+ "parts": [],
+ "lines": [],
+ "decisions": [
+  {
+   "id": "D373",
+   "group": "A",
+   "question": "Which seal?",
+   "answer": "Silicone",
+   "status": "settled",
+   "recorded_in": "Drawing A",
+   "decided_on": "2027-01-10",
+   "line_ids": [],
+   "discussion": [
+    {
+     "id": "i372",
+     "kind": "idea",
+     "text": "Silicone",
+     "exact_words": "",
+     "said_by": "Buyer",
+     "said_on": null,
+     "status": "in_answer",
+     "note": null,
+     "children": [
+      {
+       "id": "i371",
+       "kind": "against",
+       "text": "Customer has an allergy",
+       "exact_words": "",
+       "said_by": "Buyer",
+       "said_on": "2027-01-12",
+       "status": null,
+       "note": null,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "history": []
+  }
+ ]
+}

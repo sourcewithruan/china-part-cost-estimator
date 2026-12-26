@@ -1,10 +1,23 @@
 // The one project record that the web pages save: its fields, reading it, the old decision map format, and what the cost and schedule functions need from it.
 // Requests, replies, inspections, changes, shipments and handovers stay in the form, so that records of versions 4 and 5 open unchanged. Nothing here writes them.
-import { str, numb, int, bool, date, list, obj, any, one, nearest, same } from './check.mjs';
+import { str, numb, int, bool, date, list, obj, any, one, nearest, same, toMM } from './check.mjs';
 import { digest } from './sha.mjs';
+import { sameFact, countOf } from './same-fact.mjs';
 import { N } from './text.mjs';
 import { SHIPMENT } from './ship-fields.mjs';
-import { FIELDS, AKA, PROCESSES, PROCESS_WORDS, countryCode, areaOf, fieldOf } from './project-fields.mjs';
+import {
+  FIELDS,
+  AKA,
+  PROCESSES,
+  PROCESS_WORDS,
+  countryCode,
+  against,
+  AGAINST,
+  portOf,
+  isPort,
+  areaOf,
+  fieldOf,
+} from './project-fields.mjs';
 import { QUOTE } from './quote-fields.mjs';
 import { decisionFault, inspectionDay } from './consent.mjs';
 import { readJson, depthOf } from './json.mjs';
@@ -400,6 +413,9 @@ export const PROJECT = O(
         needed_by: any('A date to calculate with while the line needed_by is open.'),
         quantity: any('A quantity to calculate with while the line quantity_batch is open.'),
         prototype_rounds: any('While the line prototype_rounds is open.'),
+        not_chosen: any(
+          'Names of needed_by, quantity, destination, freight_mode and prototype_rounds that hold a default of the page. Nobody chose them.',
+        ),
         product: any('What the product consists of, as in plan_schedule. It adds to what the parts say.'),
         pieces_per_product: any('As in plan_schedule.'),
         duration_overrides: any('Own durations, as in plan_schedule.'),
@@ -458,6 +474,7 @@ export const PROJECT = O(
     cost_inputs: O(
       {
         quantities: any('Quantities to compare, as in estimate_cost.'),
+        not_chosen: any('Names of quantities, destination and freight that hold a default of the page. Nobody chose them.'),
         seller: any('online_platform or factory, as in estimate_cost.'),
         destination: any('Destination of the estimate while the line delivery_country is open, as in estimate_cost.'),
         freight: any(
@@ -761,27 +778,7 @@ export const valueOf = (P, field, part = null) => {
   return known(x) ? x.value.v : null;
 };
 // One fact with two different answers. A part can have many holes, threads or tests, so those fields are left out. Lines before and after the finish are two facts.
-const MANY = ['critical_dimension', 'hole', 'thread', 'insert', 'masked_area', 'test', 'label', 'part_number', 'screw_type'],
-  sameFact = (x, y) => {
-    const f = (l) => {
-      const v = l.value,
-        day = typeof v.v === 'string' && /^(?:start_date|needed_by)$/.test(l.field) ? readDate(v.v) : null,
-        w =
-          l.field === 'delivery_country'
-            ? (countryCode(v.v) ?? v.v)
-            : l.field === 'quantity_batch' || (!Number.isNaN(+v.v) && typeof v.v === 'string' && v.v.trim())
-              ? +v.v
-              : day || v.v;
-      return JSON.stringify([typeof w === 'string' ? w.trim().toLowerCase() : w, v.low ?? null, v.high ?? null]);
-    };
-    return (
-      f(x) === f(y) &&
-      (x.value.unit == null ||
-        y.value.unit == null ||
-        x.value.unit === y.value.unit ||
-        (['pcs', 'products', 'sets', 'units'].includes(x.value.unit) && ['pcs', 'products', 'sets', 'units'].includes(y.value.unit)))
-    );
-  };
+const MANY = ['critical_dimension', 'hole', 'thread', 'insert', 'masked_area', 'test', 'label', 'part_number', 'screw_type'];
 export function twins(P) {
   const G = new Map();
   for (const x of live(P)) {
@@ -790,10 +787,14 @@ export function twins(P) {
     if (!G.has(k)) G.set(k, []);
     G.get(k).push(x);
   }
+  // Of the lines that contradict another one, each meaning stands once.
   return [...G.values()]
-    .map((l) => l.filter((x, i) => l.findIndex((y) => sameFact(x, y)) === i))
-    .filter((l) => l.length > 1)
-    .map((l) => ({ field: l[0].field, part: l[0].part ?? null, lines: l }));
+    .map((all) => {
+      const l = all.filter((x) => all.some((y) => !sameFact(x, y)));
+      return { all, lines: l.filter((x, i) => l.findIndex((y) => sameFact(x, y)) === i) };
+    })
+    .filter((t) => t.lines.length > 1)
+    .map((t) => ({ field: t.all[0].field, part: t.all[0].part ?? null, ...t }));
 }
 // from: the lines that a calculation took. set: does the request state this field itself, or a sentence that says what is used instead. null: nothing is calculated here.
 export function twinWarnings(P, from = null, set = () => false) {
@@ -810,8 +811,8 @@ export function twinWarnings(P, from = null, set = () => false) {
               `${val(x, z)}${z ? '（' : ' ('}${x.id}${x.value.status === 'said' ? (z ? '，说过没定' : ', said, not settled') : ''}${z ? '）' : ')'}`,
           )
           .join(z ? '和 ' : ' and '),
-      hit = from?.find((y) => t.lines.some((x) => x.id === y.line_id)),
-      used = hit && t.lines.find((x) => x.id === hit.line_id),
+      hit = from?.find((y) => t.all.some((x) => x.id === y.line_id)),
+      used = hit && t.all.find((x) => x.id === hit.line_id),
       both = t.lines.every((x) => x.value.status === 'settled'),
       n = t.lines.length;
     const own = used && set(hit.field),
@@ -997,19 +998,56 @@ export const firstFinish = (v, main) =>
         ? 'brush'
         : null
     : null;
+// Why a part to be made has no price, when its process is the reason.
+export const NO_WAY = {
+  process: ['process not stated', '缺工艺'],
+  process_not_priced: ['no price stored for its process', '这种工艺没有存价格'],
+};
 export function costFromProject(P, input = {}) {
   const { project, ...own } = input,
     from = [],
+    faults = [],
+    defaults = [],
     out = {};
   void project;
+  const guess = (l, k, field, pointer, value, mine) => {
+      if (Array.isArray(l) && l.includes(k) && mine == null) defaults.push({ field, pointer, value });
+    },
+    many = (l) => (l.length > 1 ? l.join(', ') : l[0]);
+  // Sizes are priced in mm. A unit that is no known length is named, and the number counts as mm.
+  const mm = (x, v) => {
+    if (v == null) return v;
+    const n = toMM(v, x.value.unit);
+    if (n !== null) return n;
+    if (!faults.some((f) => f.line === x.id))
+      faults.push({
+        line: x.id,
+        code: 'UNIT_NOT_KNOWN',
+        pointer: `/project/lines/${P.lines.indexOf(x)}/value/unit`,
+        detail: N(
+          `The unit "${x.value.unit}" of line ${x.id} is not known. The number is counted as mm. Write mm, um, cm or in.`,
+          `${x.id} 这一行的单位“${x.value.unit}”不认识，数字先按 mm 算。请写 mm、um、cm 或 in。`,
+        ),
+      });
+    return v;
+  };
   const q = lineOf(P, 'quantity_batch'),
     c = lineOf(P, 'delivery_country'),
     m = lineOf(P, 'freight_mode');
   out.name = P.project?.title_en || P.project?.title_zh || undefined;
-  if (known(q) && typeof q.value.v === 'number') {
-    out.quantities = [q.value.v];
+  if (known(q) && countOf(q.value.v) != null) {
+    out.quantities = [countOf(q.value.v)];
     said(from, q, 'quantities');
-  }
+  } else if (known(q) && own.quantities == null)
+    faults.push({
+      line: q.id,
+      code: 'QUANTITY_NOT_CLEAR',
+      pointer: `/project/lines/${P.lines.indexOf(q)}/value/v`,
+      detail: N(
+        `The quantity in the record reads "${q.value.v}" (${q.id}). Which quantity is meant? Write one number there, or give the quantities in the request, for example "quantities": [5, 10].${P.cost_inputs?.quantities?.length || P.schedule?.quantity ? ' Until then the quantities from another part of the record are used.' : ''}`,
+        `项目里的批量数量写的是“${q.value.v}”（${q.id}），是哪一个数？请在那一行只写一个数，或在请求里写，例如 "quantities": [5, 10]。${P.cost_inputs?.quantities?.length || P.schedule?.quantity ? '这次先按记录里别处写的数量算。' : ''}`,
+      ),
+    });
   if (known(c)) {
     out.destination = { country: countryCode(c.value.v) || String(c.value.v) };
     said(from, c, 'destination.country');
@@ -1028,26 +1066,54 @@ export function costFromProject(P, input = {}) {
   if (Array.isArray(CI.quantities) && CI.quantities.length) {
     if (!out.quantities) {
       out.quantities = CI.quantities;
+      guess(CI.not_chosen, 'quantities', 'quantities', '/quantities', many(CI.quantities), own.quantities);
       from.push({ field: 'quantities', line_id: null, status: 'cost_inputs' });
     } else if (CI.quantities.includes(out.quantities[0])) out.quantities = [...new Set([...out.quantities, ...CI.quantities])];
   }
-  if (!out.destination) own1('destination');
+  if (!out.destination && CI.destination != null) {
+    own1('destination');
+    guess(CI.not_chosen, 'destination', 'destination', '/destination/country', CI.destination.country ?? CI.destination, own.destination);
+  }
   for (const k of ['seller', 'customs', 'chinese_vat', 'first_order', 'rate_overrides']) own1(k);
   if (CI.freight && (!out.freight || out.freight.mode === CI.freight.mode)) {
+    if (!out.freight)
+      guess(
+        CI.not_chosen,
+        'freight',
+        'freight',
+        '/freight/mode',
+        CI.freight.mode,
+        own.freight?.mode ?? (typeof own.freight === 'string' ? own.freight : null),
+      );
     out.freight = { ...CI.freight, ...out.freight };
     if (!known(m) || Object.keys(CI.freight).length > 1) from.push({ field: 'freight', line_id: null, status: 'cost_inputs' });
   }
   // What the schedule assumes stands in while neither a line nor cost_inputs has it, and the other way round in planFromProject.
   const SC = P.schedule || {},
-    lend = (k, v) => {
+    lend = (k, v, name, at, value, mine) => {
       if (out[k] == null && v != null) {
         out[k] = v;
         from.push({ field: k, line_id: null, status: 'schedule' });
+        guess(SC.not_chosen, name, k, at, value, mine);
       }
     };
-  lend('quantities', SC.quantity ? [SC.quantity] : null);
-  lend('destination', countryCode(SC.destination) ? { country: countryCode(SC.destination) } : null);
-  lend('freight', SC.freight_mode && SC.freight_mode !== 'rail' ? { mode: SC.freight_mode } : null);
+  lend('quantities', SC.quantity ? [SC.quantity] : null, 'quantity', '/quantities', SC.quantity, own.quantities);
+  lend(
+    'destination',
+    countryCode(SC.destination) ? { country: countryCode(SC.destination) } : null,
+    'destination',
+    '/destination/country',
+    countryCode(SC.destination),
+    own.destination,
+  );
+  lend(
+    'freight',
+    SC.freight_mode && SC.freight_mode !== 'rail' ? { mode: SC.freight_mode } : null,
+    'freight_mode',
+    '/freight/mode',
+    SC.freight_mode,
+    own.freight?.mode ?? (typeof own.freight === 'string' ? own.freight : null),
+  );
   out.parts = [];
   out.bought_items = [];
   const other = [],
@@ -1088,9 +1154,9 @@ export function costFromProject(P, input = {}) {
         use('finish', 'pre_finish', fn, firstFinish(fn.value.v, w));
       }
       if (known(th) && ['sheet', 'laser_flat'].includes(p.process) && typeof th.value.v === 'number' && (!g || /\.dxf$/i.test(g.name)))
-        use('thickness', 'thickness_mm', th, th.value.v);
+        use('thickness', 'thickness_mm', th, mm(th, th.value.v));
       if (known(sz) && Array.isArray(sz.value.v) && !g && ['mill', 'print', 'cast', 'mold'].includes(p.process)) {
-        [r.length_mm, r.width_mm, r.height_mm] = sz.value.v;
+        [r.length_mm, r.width_mm, r.height_mm] = sz.value.v.map((v) => mm(sz, v));
         said(from, sz, `parts.${p.id}.size`);
       }
       if (p.cost && typeof p.cost === 'object') Object.assign(r, p.cost);
@@ -1137,14 +1203,21 @@ export function costFromProject(P, input = {}) {
   if (!R.name) delete R.name;
   if (!R.parts.length) delete R.parts;
   if (!R.bought_items.length) delete R.bought_items;
-  return { request: R, from, unmade };
+  return { request: R, from, unmade, defaults, faults: faults.map(({ line, ...x }) => x) };
 }
+// The country that the schedule can go by. A longer name of the United States is asked about, like a city there.
+const landCode = (v) => (/^united states of america$/i.test(String(v).trim()) ? null : countryCode(v));
 export function planFromProject(P, input = {}) {
   const { project, ...own } = input,
     from = [],
+    faults = [],
+    defaults = [],
     o = {};
   let coast = false;
   void project;
+  const guess = (l, k, name = k) => {
+    if (Array.isArray(l) && l.includes(name) && own[k] == null) defaults.push({ field: k, pointer: '/' + k, value: o[k] });
+  };
   const take = (f, to, fn = (v) => v) => {
       const x = lineOf(P, f);
       if (known(x)) {
@@ -1161,7 +1234,9 @@ export function planFromProject(P, input = {}) {
   take('quantity_batch', 'quantity');
   take('prototype_rounds', 'prototype_rounds');
   take('freight_mode', 'freight_mode', String);
-  take('delivery_country', 'destination', (v) => (countryCode(v) === 'US' ? 'US_EAST' : countryCode(v) || String(v)));
+  take('delivery_country', 'destination', (v) =>
+    isPort(v) ? String(v).trim() : landCode(v) === 'US' ? 'US_EAST' : landCode(v) || String(v),
+  );
   if (S0.already_done) o.already_done = S0.already_done;
   if (S0.risks_taken?.length) o.risks_taken = S0.risks_taken;
   const made = P.parts.filter((p) => p.kind === 'make'),
@@ -1199,33 +1274,54 @@ export function planFromProject(P, input = {}) {
       if (own[k] == null) from.push({ field: k, line_id: null, status: 'schedule' });
     }
   if (S0.product && typeof S0.product === 'object') from.push({ field: 'product', line_id: null, status: 'schedule' });
+  const c = lineOf(P, 'delivery_country'),
+    T = known(c) ? c.value.v : null,
+    land = T == null ? null : landCode(T);
+  let coastOpen = ['US', 'CA'].includes(land) && !isPort(T),
+    beaten = null;
+  // A country that plan_schedule can use by itself counts. Otherwise the saved port does, and whatever speaks against it is named.
   if (S0.destination) {
-    const c = lineOf(P, 'delivery_country'),
-      rec = known(c) ? countryCode(c.value.v) : null,
-      mine = { US_EAST: 'US', US_WEST: 'US', CA_EAST: 'CA', CA_WEST: 'CA', EU_NORTH: rec === 'FR' || rec === 'BE' ? rec : null }[
-        S0.destination
-      ];
-    if (!rec || rec === (mine === undefined ? S0.destination : mine)) {
-      o.destination = S0.destination;
+    const S = S0.destination,
+      unchosen = Array.isArray(S0.not_chosen) && S0.not_chosen.includes('destination'),
+      kind = T == null ? null : against(T, S),
+      fits = !land || (S === 'EU_NORTH' ? land === 'FR' || land === 'BE' : land === S.slice(0, 2)),
+      own0 = portOf(o.destination);
+    if ((fits || !own0) && !(unchosen && kind)) {
+      o.destination = S;
       coast = true;
+      coastOpen = false;
+      guess(S0.not_chosen, 'destination');
+    } else if (own0 !== S && !unchosen) beaten = S;
+    if (own.destination == null && (beaten || (coast && kind))) {
+      const say = AGAINST[beaten ? '' : kind];
+      faults.push({
+        code: 'TWO_VALUES',
+        pointer: `/project/lines/${P.lines.indexOf(c)}`,
+        detail: N(
+          `The project says that the goods go to ${T} (${c.id}).${say ? ' ' + say.en : ''} The schedule part of the record says ${S}. ${beaten ? `The dates are for ${own0}, because the country of the project counts.` : 'The dates are for that.'} Check it.`,
+          `项目里写的送货国家是 ${T}（${c.id}）${say ? '，' + say.zh : '。'}排期那一段写的是 ${S}，${beaten ? `日期按项目里的国家算，用 ${own0}` : '日期按它算'}。请核对。`,
+        ),
+      });
     }
   }
   for (const k of ['freight_mode', 'needed_by', 'quantity', 'prototype_rounds'])
     if (o[k] == null && S0[k] != null) {
       o[k] = S0[k];
+      guess(S0.not_chosen, k);
       if (own[k] == null) from.push({ field: k, line_id: null, status: 'schedule' });
     }
   const C0 = P.cost_inputs || {},
-    lend = (k, v) => {
+    lend = (k, v, name) => {
       if (o[k] == null && v != null) {
         o[k] = v;
+        guess(C0.not_chosen, k, name);
         if (own[k] == null) from.push({ field: k, line_id: null, status: 'cost_inputs' });
       }
     };
-  lend('quantity', C0.quantities?.[0]);
-  lend('freight_mode', C0.freight?.mode === 'ex_works' ? null : C0.freight?.mode);
+  lend('quantity', C0.quantities?.[0], 'quantities');
+  lend('freight_mode', C0.freight?.mode === 'ex_works' ? null : C0.freight?.mode, 'freight');
   const dc = countryCode(C0.destination?.country);
-  lend('destination', !dc || dc === 'XX' ? null : dc === 'US' ? 'US_EAST' : dc);
+  lend('destination', !dc || dc === 'XX' ? null : dc === 'US' ? 'US_EAST' : dc, 'destination');
   o.product = { ...pr, ...(S0.product || {}), ...(own.product || {}) };
   const act = {},
     pro = {};
@@ -1245,7 +1341,7 @@ export function planFromProject(P, input = {}) {
   const R = { ...o, ...own, product: o.product },
     notes = [];
   if (!R.name) delete R.name;
-  if (own.destination == null && !coast && o.destination === 'US_EAST')
+  if (own.destination == null && !coast && o.destination === 'US_EAST' && !isPort(T) && !defaults.some((x) => x.field === 'destination'))
     notes.push({
       pointer: '/destination',
       value: 'US_EAST',
@@ -1254,5 +1350,5 @@ export function planFromProject(P, input = {}) {
         '记录只写了美国，没写哪一岸。按东岸算，海运更久。',
       ),
     });
-  return { request: R, from, notes };
+  return { request: R, from, notes, defaults, faults, coastOpen: coastOpen && own.destination == null, beaten };
 }

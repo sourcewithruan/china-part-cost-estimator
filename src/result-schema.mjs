@@ -68,7 +68,8 @@ const OWN = {
       in_freight_quote: 'a What the quoted freight price already holds: clearance, duty.',
       without_price:
         'a Parts and items that are in no total: id, name, and what is missing (price, board_price, price_for_size, price_for_material, duty_rate, platform_price, process, process_not_priced). While this list exists, no total is the price of the whole product.',
-      other_quantities: 'a The prices for every other quantity of the request.',
+      other_quantities:
+        'a The prices for every other quantity of the request. also_counts names the parts that have a platform price at that quantity and none at the first one: the answer is without them, this price holds them.',
       details_for: 's Only without a stated seller: the seller that all details below belong to.',
       details_note: 'o How to get the details of the other seller, en and zh.',
       freight_weight: 'o Weight behind the freight: net, gross, volume weight, billed weight, and which of them is billed.',

@@ -1,0 +1,15 @@
+{
+ "parts": [
+  {
+   "diameter_mm": 100,
+   "length_mm": 8,
+   "material": "ACRYLIC",
+   "process": "cnc_turning"
+  }
+ ],
+ "quantities": [
+  50
+ ],
+ "destination": "US",
+ "freight": "ex_works"
+}

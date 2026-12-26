@@ -1,6 +1,6 @@
 {
   "name": "china-part-cost-estimator",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Estimates what custom parts cost to make in China, from STEP and DXF files, and plans delivery dates.",
   "license": "MIT",
   "repository": {

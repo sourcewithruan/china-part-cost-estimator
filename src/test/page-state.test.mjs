@@ -96,6 +96,20 @@ const spec = (p) => {
 };
 // the platform has no price for every quantity: the answer is then for one that has a price, and a warning says so
 const n0 = (R, st) => R.answer.quantity === st.qty[st.pickQ] || R.warnings.some((w) => w.code === 'QUANTITY_WITHOUT_PLATFORM_PRICE');
+// Defaults that nobody chose are named, exactly when there are some. The rest of the answer stays the same.
+const unmarked = (R, guessed) => {
+  const code = 'NOBODY_CHOSE';
+  assert.equal(
+    R.warnings.some((w) => w.code === code),
+    guessed,
+  );
+  const a = structuredClone(R.answer);
+  if (a.check_first) {
+    a.check_first = a.check_first.filter((c) => c !== code);
+    if (!a.check_first.length) delete a.check_first;
+  }
+  return a;
+};
 let files = 0,
   moved = 0;
 for (let i = 0; i < N; i++) {
@@ -255,11 +269,17 @@ for (let i = 0; i < N; i++) {
   assert.deepEqual(same(q2), same(q));
   const R2 = await runFull('estimate_cost', q2, env);
   assert.deepEqual(R2.answer, R.answer);
-  // the command line with the record alone gives the same number
+  // the command line with the record alone gives the same number, and says when nobody chose the quantity, the place or the freight
   {
     const R3 = await runFull('estimate_cost', { project: clean(W.project) }, env);
     assert.equal(R3.status, 'ok', JSON.stringify(R3.errors));
-    assert.deepEqual(R3.answer, R.answer);
+    assert.deepEqual(
+      unmarked(
+        R3,
+        assumed.some((x) => !x.startsWith('finish') && !(x === 'delivery_country' && dest === 'XX')),
+      ),
+      R.answer,
+    );
   }
   // saved a second time without a change, nothing is written
   const again = W.assumed.length ? ['quantity_batch', 'delivery_country', 'freight_mode', ...q2.parts.map((p) => 'finish:' + p.id)] : [],
@@ -318,7 +338,7 @@ for (let i = 0; i < N * 4; i++) {
   assert.equal(view.dir, 'fwd');
   const R3 = await runFull('plan_schedule', { project: clean(W.project) }, env);
   assert.equal(R3.status, 'ok', JSON.stringify(R3.errors));
-  assert.deepEqual(R3.answer, R.answer);
+  assert.deepEqual(unmarked(R3, W.assumed.length > 0), R.answer);
   const B = planState(request);
   assert.deepEqual(B.odd, []);
   const q2 = clean(planRequest({ ...st, rounds: 2, ...B.state }, B.over));

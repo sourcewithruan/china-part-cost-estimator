@@ -1,0 +1,14 @@
+{
+ "parts": [
+  {
+   "file": "cut-in-12mm-steel.dxf",
+   "material": "STEEL_SPCC",
+   "thickness_mm": 12
+  }
+ ],
+ "quantities": [
+  50
+ ],
+ "destination": "US",
+ "freight": "ex_works"
+}

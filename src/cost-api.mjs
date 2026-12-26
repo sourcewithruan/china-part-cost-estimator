@@ -35,6 +35,7 @@ import {
   DUTY_KIND,
   COUNTRY_WORDS,
   back,
+  staysFlat,
 } from './cost-fields.mjs';
 import { Checker, same, nearest } from './check.mjs';
 import { ok, failed, ask, fit, inOrder, LIMITS, tidyNumbers } from './result.mjs';
@@ -81,6 +82,7 @@ async function open(env, file, ck, ptr, opt) {
                 scale: opt.drawing_unit === 'mm' ? 1 : opt.drawing_unit === 'inch' ? 25.4 : 0,
                 closeGaps: opt.close_gaps_mm || 0,
                 bends: opt.bends ?? null,
+                flat: staysFlat(opt),
                 layers: Object.fromEntries(Object.entries(opt.dxf_layers || {}).map(([k, v]) => [k, v === 'ignore' ? 'skip' : v])),
               }
             : { kf: opt.kf },
@@ -224,21 +226,42 @@ const BY_HAND = N(
   '如果它确实是钣金，就不用文件，直接写 process: sheet_metal、length_mm 和 width_mm（折弯前的展开尺寸）、thickness_mm、bends。',
 );
 // The processes that have a price for a material, and the fields that typed sizes then need.
-function madeBy(q, m, drawn) {
-  const P = ['mill', 'turn', 'print', 'vcast', 'mold', 'laser', 'sheet'].filter((k) => MATERIALS[m].p.includes(k)),
-    k = q.diameter_mm != null && P.includes('turn') ? 'turn' : P[0],
+// Sheet and boards are advised up to 6 mm, the thickest sheet that the platform lists. A thicker block is milled. A flat disc is cut from a board, a long round part is a bar.
+function madeBy(q, m, p = null) {
+  const drawn = p?.geo.kind,
+    s = p?.geo.sheet,
+    bar = q.diameter_mm != null || (p?.process === 'turn' && !!p.geo.round && !(s && !s.bends.length)),
+    P = ['mill', 'turn', 'print', 'vcast', 'mold', 'laser', 'sheet'].filter((k) => MATERIALS[m].p.includes(k)),
+    board = P.every((x) => x === 'sheet' || x === 'laser'),
+    disc = board && !q.file && q.diameter_mm >= 4 * q.length_mm && q.length_mm <= 6,
+    level = bar ? false : p ? !!s && !s.bends.length : q.thickness_mm != null && q.height_mm == null,
+    thin = (drawn === 'flat' ? (q.thickness_mm ?? p.t) : (s?.t ?? q.thickness_mm)) <= 6,
+    k =
+      q.diameter_mm != null && P.includes('turn')
+        ? 'turn'
+        : (level && thin && ['laser', 'sheet'].find((x) => P.includes(x) && (x === 'sheet' || !q.bends))) || P[0],
     d = q.diameter_mm,
     f = [],
     off = [];
-  if (!q.file && k !== 'turn' && d != null && q.width_mm == null) {
+  if (disc) {
+    f.push(`length_mm: ${d}`, `width_mm: ${d}`, `thickness_mm: ${q.length_mm}`);
+    off.push('diameter_mm');
+  } else if (!q.file && k !== 'turn' && d != null && q.width_mm == null) {
     f.push(`width_mm: ${d}`, `height_mm: ${d}`, `volume_percent: ${trim((78.5 * (q.volume_percent ?? 100)) / 100, 0)}`);
     off.push('diameter_mm');
   } else if (!q.file && !['turn', 'sheet', 'laser'].includes(k) && q.height_mm == null && q.thickness_mm != null) {
     f.push(`height_mm: ${q.thickness_mm}`);
     off.push('thickness_mm');
   }
-  const names = P.map((x) => back(PROCESS, x)),
-    solid = drawn && drawn !== 'flat' && k === 'sheet',
+  const names = P.map((x) => back(PROCESS, x));
+  if (bar && board && !disc) {
+    const to = { SPCC: 'STEEL_C45', SGCC: 'STEEL_C45', A5052: 'AL_6061' }[m] || 'POM';
+    return N(
+      `${q.material} only has a price for ${names.join(', ')}, and that makes no round bar. Choose a material with a price for cnc_turning, for example ${to}.`,
+      `${q.material} 有价的工艺只有 ${names.join('、')}，做不了圆棒。请换成有车削价的材料，例如 ${to}。`,
+    );
+  }
+  const solid = drawn && drawn !== 'flat' && k === 'sheet' && !level,
     dxf = drawn === 'flat' && !['sheet', 'laser'].includes(k);
   return N(
     `${q.material} has a price for ${names.join(', ')}.${solid ? '' : ` Write process: ${back(PROCESS, k)}`}${f.length ? ` and ${f.join(', ')}, without ${off.join(', ')}` : ''}${dxf ? ', with length_mm, width_mm and height_mm in place of the DXF' : ''}${solid ? BY_HAND.en : '.'}`,
@@ -252,6 +275,7 @@ function wayOf(p, m) {
     sheet = g.sheet || g.notSheet?.sheet;
   if (P.includes(p.process) || !p.ok) return null;
   if (P.every((x) => x === 'sheet')) return sheet ? 'sheet' : null;
+  if (p.process === 'sheet' && g.sheet?.sharp && g.sheet.bends.length && P.includes('mill')) return 'mill';
   if (p.process === 'sheet' && g.sheet?.relief?.raised && P.includes('mill')) return 'mill';
   if (P.includes('laser') && g.sheet && !(p.bends ?? g.sheet.bends.length)) return 'laser';
   return g.kind === 'flat' ? null : P.every((x) => x === 'print') ? 'print' : P.every((x) => x === 'vcast') ? 'vcast' : null;
@@ -656,7 +680,15 @@ async function makeParts(env, q, i, ck, kf, seller, tag = '') {
     const way = !proc && q.material && q.file ? wayOf(p, MATERIAL[q.material]) : null;
     if (way) {
       setProcess(p, way);
-      ck.assume(`${ptr}/process`, back(PROCESS, way), `Follows from the material ${q.material}.`, `由材料 ${q.material} 得出。`);
+      const cut = way === 'mill' && p.geo.sheet?.sharp;
+      ck.assume(
+        `${ptr}/process`,
+        back(PROCESS, way),
+        cut
+          ? `${q.material} has no price as sheet metal, so the part is priced as milled from a block.`
+          : `Follows from the material ${q.material}.`,
+        cut ? `${q.material} 没有钣金价，这里按整块料铣削算。` : `由材料 ${q.material} 得出。`,
+      );
     } else if (proc && proc !== p.process) {
       if (proc === 'sheet' && !p.geo.sheet && !p.geo.notSheet?.sheet) {
         stopped(
@@ -720,7 +752,7 @@ async function makeParts(env, q, i, ck, kf, seller, tag = '') {
     if (q.material) {
       const m = MATERIAL[q.material];
       if (!MATERIALS[m].p.includes(p.process)) {
-        const t = madeBy(q, m, p.geo.kind),
+        const t = madeBy(q, m, p),
           at = several
             ? N(` It is body ${k + 1} of the file (body: ${k + 1}).`, `它是文件里第 ${k + 1} 个零件（body: ${k + 1}）。`)
             : N('', '');
@@ -1055,7 +1087,7 @@ const layersOf = (p) =>
     ? p.src.doc.layers.map((l) => ({
         layer: l.name,
         lines: l.count,
-        read_as: { cut: 'cut', bend: 'bend', skip: 'ignored' }[ownLayer(p, l.name) || l.role],
+        read_as: { cut: 'cut', bend: 'bend', skip: 'ignored' }[ownLayer(p, l.name) || p.src.read?.get(l.name) || l.role],
         from: ownLayer(p, l.name) ? 'your value' : 'layer name',
       }))
     : null;
@@ -1350,18 +1382,18 @@ export async function estimateCost(input, env) {
       own = q.bought_items.some(
         (x) => x.unit_price_usd != null || x.one_time_usd != null || (x.kind === 'assembly' && x.minutes_per_product != null),
       );
-    // What the first quantity leaves out is left out everywhere, so that its price is the one it has alone. Only when nothing is left does another quantity answer.
+    // A part without a price at the first quantity is left out there. Every other quantity counts it when it has a price for it, so that each price is the one the quantity has alone. Only when nothing is left does another quantity answer.
     if (noPlatform(parts, n1).length < parts.length || own) {
       const some = drop(n1)
-        .map((o) => [o, q.quantities.filter((n) => n !== n1 && !noPlatform([o.p], n).length)])
-        .filter((x) => x[1].length);
+        .map((o) => [o, q.quantities.filter((n) => n !== n1 && !noPlatform([...parts, o.p], n).length)])
+        .filter((x) => x[1].length && !noDuty(q, x[0].p));
       for (const [o, l] of some)
         warnOn(
           ck,
           nameOf(o.p),
           'QUANTITY_WITHOUT_PLATFORM_PRICE',
-          `it has a platform price for ${l.join(', ')} products, but none for ${n1}, so it is left out of every quantity here. Ask for ${l.join(', ')} alone to see it.`,
-          `${l.join('、')} 套时有平台价，${n1} 套没有，所以这里每个数量都没有算它。只问 ${l.join('、')} 套就能看到。`,
+          `it has a platform price for ${l.join(', ')} products, but none for ${n1}. So the price for ${n1} is without it, and the price for ${l.join(', ')} counts it.`,
+          `${l.join('、')} 套时有平台价，${n1} 套没有。所以 ${n1} 套的价里没有它，${l.join('、')} 套的价里有。`,
           o.p.ptr,
         );
     } else drop(Math.min(...q.quantities));
@@ -1422,7 +1454,7 @@ export async function estimateCost(input, env) {
   if (ck.errors.length) return end();
   const priced = (x) => x.unit != null || x.once != null || x.minutes != null;
   if (q.freight.mode !== 'ex_works' && q.customs.class === 'parts_by_material') {
-    const no = parts.filter((p) => ['titanium', 'wood'].includes(MATERIALS[p.material].duty));
+    const no = parts.filter((p) => noDuty(q, p));
     for (const p of no) {
       const e = faultOf(
         ck,
@@ -1521,6 +1553,9 @@ export async function estimateCost(input, env) {
     );
   return build(q, st, items, ck, rate, over, env, unpriced);
 }
+// No duty rate is stored for these materials.
+const noDuty = (q, p) =>
+  q.freight.mode !== 'ex_works' && q.customs.class === 'parts_by_material' && ['titanium', 'wood'].includes(MATERIALS[p.material].duty);
 function country(c, ck) {
   if (typeof c !== 'string') return null;
   const w = same(c),
@@ -1562,7 +1597,12 @@ function build(q, st, items, ck, rate, over, env, open = []) {
     return { n, rec, mid, full, fac, ids };
   };
   const at = (n, x = {}) => ({ ...st, ...x, freightOwn: st.freightQuote?.[0] === n ? st.freightQuote[1] : null });
-  const R = st.qty.map((n) => one(n, at(n))),
+  // Parts without a platform price at the first quantity that have one at this quantity.
+  const later = (n) =>
+    n === n0 || st.seller !== 'online_platform'
+      ? []
+      : open.filter((x) => x.missing === 'platform_price' && !noDuty(q, x.p) && !noPlatform([x.p], n).length).map((x) => x.p);
+  const R = st.qty.map((n) => one(n, at(n, { parts: [...st.parts, ...later(n)] }))),
     O = both ? st.qty.map((n) => (noPlatform(st.parts, n).length ? null : one(n, at(n, { seller: 'online_platform' })))) : null,
     A = R[0],
     each = (v, n) => usd(v / n),
@@ -1878,6 +1918,14 @@ function build(q, st, items, ck, rate, over, env, open = []) {
                       process: back(PROCESS, k),
                       material: [...new Set([...M.values()].map((x) => back(MATERIAL, x.material)))].join(', '),
                       parts_changed: M.size,
+                      ...(M.size < unsure.length
+                        ? {
+                            only_for: unsure
+                              .filter((p) => M.has(p.id))
+                              .map((p) => ({ id: p.rid, ...nameOf(p), material_stated: back(MATERIAL, p.material) })),
+                            unchanged: unsure.filter((p) => !M.has(p.id)).map((p) => ({ id: p.rid, ...nameOf(p) })),
+                          }
+                        : {}),
                     },
                   )
                 : null;
@@ -2065,6 +2113,7 @@ function build(q, st, items, ck, rate, over, env, open = []) {
       : {}),
     other_quantities: R.slice(1).map((x, i) => ({
       quantity: x.n,
+      ...(later(x.n).length ? { also_counts: later(x.n).map((p) => ({ id: p.rid, ...nameOf(p) })) } : {}),
       ...(both
         ? { online_platform: online(i + 1), factory: price(x, 'factory') }
         : st.seller === 'online_platform' && noPlatform(st.parts, x.n).length
@@ -2217,6 +2266,7 @@ export const BEFORE_PRICE = new Set([
   'SLENDER',
   'SHORT_FLANGE',
   'LINES_ACROSS',
+  'LINES_AS_BENDS',
   'CORNER_LINES',
   'THIN_TO_MOLD',
   'BATTERY_NEEDS_CONTRACT',
@@ -2245,6 +2295,7 @@ const briefQuantities = (R) => {
           };
   R.other_quantities = l.map((x) => ({
     quantity: x.quantity,
+    ...(x.also_counts ? { also_counts: x.also_counts } : {}),
     ...(x.factory ? { online_platform: one(x.online_platform), factory: one(x.factory) } : one(x)),
   }));
   return 'order totals';
@@ -2262,10 +2313,11 @@ const briefPrint = (R) => {
   p.other = b(p.other);
   return 'web addresses';
 };
+// The two warnings that stand above every result keep both languages.
 const english = (R) => {
   let n = 0;
   for (const w of R.warnings || [])
-    if (w.detail?.zh) {
+    if (w.detail?.zh && !['TWO_VALUES', 'QUANTITY_NOT_CLEAR', 'NOBODY_CHOSE'].includes(w.code)) {
       w.detail = { en: w.detail.en };
       n++;
     }
@@ -2368,6 +2420,7 @@ export function costView(R, detail) {
     V.assumptions = byEffect(R.assumptions);
     V.other_quantities = R.other_quantities.map((x) => ({
       quantity: x.quantity,
+      ...(x.also_counts ? { also_counts: x.also_counts } : {}),
       ...(x.factory ? { online_platform: shortPrice(x.online_platform), factory: shortPrice(x.factory) } : shortPrice(x)),
     }));
     if (V.without_price) V.without_price = R.without_price.map(({ why, ...x }) => ({ ...x, ...(why ? { why: why.en } : {}) }));

@@ -803,18 +803,31 @@ function findHoles(S) {
 }
 
 // Wide cones around a hole. The tip of a drill and a broken edge do not count.
-function countSinks(S, holes) {
+// In a thin sheet the cone can go all the way through, and no cylinder is left. A dimple is no such hole: there the sheet itself is formed, and a second cone stands behind the first.
+function countSinks(S, holes, sh) {
   const on = [],
     faces = new Set();
   for (const f of S.faces)
     if (f.type === 'Cone' && f.concave) {
-      const [lo, hi] = coneSize(S, f);
+      const [lo, hi, tall] = coneSize(S, f);
       const h = holes.find(
         (x) =>
           hi > (1.5 * x.d) / 2 && hi - lo > 0.8 && lo > 0.3 && Math.abs(dot(x.a, f.a)) > 0.9999 && norm(cross(sub(f.o, x.o), x.a)) < 0.02,
       );
       if (h) faces.add(f.i);
       if (h && !on.some((x) => x.h === h && dot(x.n, f.n) > 0)) on.push({ h, n: f.n });
+      const deep = Math.abs(hi - lo) > 0.8 && lo > 0.3 && sh && !h,
+        near = (x, y) => Math.abs(dot(x.a, y.a)) > 0.9999 && norm(cross(sub(x.o, y.o), y.a)) < 0.02;
+      if (
+        deep &&
+        Math.abs(tall - sh.t) < 0.02 &&
+        S.faces.filter((x) => x.type === 'Cone' && x.concave && near(x, f)).reduce((s, x) => s + x.sweep, 0) > 0.98 * TAU &&
+        !S.faces.some((x) => x.type === 'Cone' && !x.concave && near(x, f)) &&
+        !holes.some((x) => near(x, f))
+      ) {
+        faces.add(f.i);
+        if (!on.some((x) => x.cone && near(x.cone, f))) on.push({ cone: f, n: f.n });
+      }
     }
   return { n: on.length, faces };
 }
@@ -906,7 +919,7 @@ export function analyseSolid(OC, solid, { mesh = true, kf = 0.42 } = {}) {
     { best, tube } = trySheet(S),
     sh = best || (tube ? null : coveredSheet(S)),
     holes = findHoles(S),
-    sinks = countSinks(S, holes.holes);
+    sinks = countSinks(S, holes.holes, sh);
   const out = {
     kind: 'solid',
     volume: S.volume,

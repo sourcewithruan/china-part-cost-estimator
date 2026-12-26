@@ -2019,6 +2019,9 @@
         "prototype_rounds": {
           "description": "While the line prototype_rounds is open."
         },
+        "not_chosen": {
+          "description": "Names of needed_by, quantity, destination, freight_mode and prototype_rounds that hold a default of the page. Nobody chose them."
+        },
         "product": {
           "description": "What the product consists of, as in plan_schedule. It adds to what the parts say."
         },
@@ -3886,6 +3889,9 @@
       "properties": {
         "quantities": {
           "description": "Quantities to compare, as in estimate_cost."
+        },
+        "not_chosen": {
+          "description": "Names of quantities, destination and freight that hold a default of the page. Nobody chose them."
         },
         "seller": {
           "description": "online_platform or factory, as in estimate_cost."

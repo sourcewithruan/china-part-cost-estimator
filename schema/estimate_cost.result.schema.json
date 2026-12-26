@@ -199,7 +199,7 @@
     },
     "other_quantities": {
       "type": "array",
-      "description": "The prices for every other quantity of the request."
+      "description": "The prices for every other quantity of the request. also_counts names the parts that have a platform price at that quantity and none at the first one: the answer is without them, this price holds them."
     },
     "details_for": {
       "type": "string",

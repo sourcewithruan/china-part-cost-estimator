@@ -58,6 +58,7 @@ export function fromDXF(name, text, opt = {}) {
     layers: opt.layers || {},
     closeGaps: opt.closeGaps || 0,
     bends: opt.bends ?? null,
+    flat: !!opt.flat,
     several: false,
   };
   return buildDXF(src);
@@ -76,6 +77,7 @@ export function buildDXF(src, old = []) {
   const r = partsFromDXF(src.doc, src),
     stem = src.name.replace(/\.dxf$/i, ''),
     G = [];
+  src.read = new Map(Object.entries(r.read || {}));
   // Equal outlines are one part with a count, as in a STEP file. A left and a right hand with bends stay two parts.
   for (const s of r.parts) {
     let of = null,
@@ -425,8 +427,15 @@ export function checks(p) {
         'open-cutout',
         `${i.n === 1 ? 'A cutout is' : i.n + ' cutouts are'} open by ${mm(i.mm)} and not counted yet.${where(i.at)}`,
         `有 ${i.n} 个开口没闭合（缺口 ${mm(i.mm)}），还没有计入。${where(i.at, 1)}`,
-        { fix: 'close', mm: Math.ceil(i.mm * 100) / 100 },
+        i.mm <= 5 ? { fix: 'close', mm: Math.ceil(i.mm * 100) / 100 } : {},
       );
+    if (i.code === 'open-cutout' && !i.edge) {
+      const c = out.at(-1);
+      c.api = {
+        en: `${c.text.en} To close ${i.n === 1 ? 'it' : 'them'} here, state close_gaps_mm: ${c.mm}.`,
+        zh: `${c.text.zh}要在这里合上，请填 close_gaps_mm: ${c.mm}。`,
+      };
+    }
     if (i.code === 'open-cutout' && i.edge) {
       const t = out.at(-1).text;
       t.en += ` ${i.edge === i.n ? (i.n === 1 ? 'It is a notch' : 'They are notches') : `${i.edge} of them ${i.edge === 1 ? 'is a notch' : 'are notches'}`} at the edge of the plate. Drawn into the outline, ${i.edge === 1 ? 'it counts' : 'they count'}.`;
@@ -477,6 +486,16 @@ export function checks(p) {
           },
         },
       );
+    }
+    if (i.code === 'lines-as-bends') {
+      const one = i.n === 1,
+        t = [
+          `The name of the layer ${i.layer} speaks of bends and of openings. ${one ? '1 line runs' : i.n + ' lines run'} from edge to edge on it and ${one ? 'is' : 'are'} counted as ${i.bends === 1 ? '1 bend' : i.bends + ' bends'}. If ${one ? 'it is' : 'they are'} cut, `,
+          `图层 ${i.layer} 的名字里既有折弯又有开口的字。上面有 ${i.n} 条线从一边直通另一边，这里算了 ${i.bends} 道折弯。如果是切割线，`,
+        ];
+      add('warn', 'lines-as-bends', `${t[0]}read the layer as cut lines.`, `${t[1]}请把这个图层改成切割线。`, {
+        api: { en: `${t[0]}state dxf_layers: {"${i.layer}": "cut"}.`, zh: `${t[1]}请填 dxf_layers: {"${i.layer}": "cut"}。` },
+      });
     }
     if (i.code === 'bend-layer-shapes' && i.outline)
       add(
@@ -558,6 +577,16 @@ export function checks(p) {
           },
         },
       );
+    if (i.code === 'box-as-bends') {
+      const s1 = i.n === 1 ? '' : 's',
+        t = [
+          `The rectangle of ${mm(i.w)} × ${mm(i.h)} on the layer ${i.layer} is read as ${i.n} bend line${s1}, because it fits the stated number of bends. It is not cut. If it is an opening, `,
+          `图层 ${i.layer} 上 ${mm(i.w)} × ${mm(i.h)} 的方框和填的折弯数对得上，这里当成 ${i.n} 道折弯线，没有切。如果是窗口，`,
+        ];
+      add('warn', 'box-as-bends', `${t[0]}move it to a layer named WINDOW.`, `${t[1]}请把它放到名为 WINDOW 的图层。`, {
+        api: { en: `${t[0]}state dxf_layers: {"${i.layer}": "cut"}.`, zh: `${t[1]}请填 dxf_layers: {"${i.layer}": "cut"}。` },
+      });
+    }
     if (i.code === 'bend-frame')
       add(
         'warn',

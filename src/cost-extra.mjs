@@ -538,16 +538,17 @@ function reason(a, b, n, parts, many) {
   const more = (k) => (k === 'over' ? ['margin', 'pack'] : [k]).reduce((s, x) => s + (b.lines[x] || 0) - (a.lines[x] || 0), 0),
     once = n * (b.goods / n - many[1] - (a.goods / n - many[0]));
   const part = Math.round(100 * Math.min(1, Math.max(0, once / (b.goods - a.goods))));
-  if (once >= 0.5 * (b.goods - a.goods))
+  const main = ['over', 'cut', 'bend', 'finish', 'material', 'extra', 'hand', 'tool'].sort((p, q) => more(q) - more(p))[0],
+    molds = main === 'tool' && more('tool') >= 0.5 * (b.goods - a.goods); // molds are paid once as well, and they are not the setup
+  if (once >= 0.5 * (b.goods - a.goods) && !molds)
     return N(
       `The factory price is ${x} times the platform price: one order pays the setup and the minimum charges, and only ${n} product${n === 1 ? '' : 's'} share${n === 1 ? 's' : ''} them. They make ${part}% of the gap. A platform pools many orders.`,
       `工厂价是平台价的 ${x} 倍：开机费和最低收费按整单收，只有 ${n} 套来摊，占差价的 ${part}%。平台把很多人的单拼在一起。`,
     );
-  const main = ['over', 'cut', 'bend', 'finish', 'material', 'extra', 'hand', 'tool'].sort((p, q) => more(q) - more(p))[0],
-    [me, mz] =
-      cnc && main === 'cut'
-        ? ['machining', '加工']
-        : { finish: ['the finish', '表面处理'], hand: ['handling', '人工'], over: ['overhead', '管理费'] }[main] || LINE[main];
+  const [me, mz] =
+    cnc && main === 'cut'
+      ? ['machining', '加工']
+      : { finish: ['the finish', '表面处理'], hand: ['handling', '人工'], over: ['overhead', '管理费'] }[main] || LINE[main];
   if (main === 'tool') {
     const cast = own.some((p) => p.process === 'vcast'),
       pc = Math.round(100 * Math.min(1, more('tool') / (b.goods - a.goods)));

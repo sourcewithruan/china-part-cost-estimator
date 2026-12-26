@@ -172,6 +172,8 @@ const NOTE_WORD = byWord(
     /^(reliefs?|notch(es)?|slots?|cut|cuts|cutouts?|cutting|holes?|openings?|windows?|fenster)$|(freistellung|aussparung|entlastung|öffnung)(en)?$|ausschnitte?$/i,
     /止裂|缺口|开口|开孔|开窗|窗口|工艺[槽孔]|避位|切割/,
   );
+// Names that can only mean an opening. CUT or SLOT can also hold the outline or the lines of a tray.
+const OPENING_NAME = byWord(/^(cutouts?|openings?|windows?|fenster)$|(aussparung|öffnung)(en)?$|ausschnitte?$/i, /开口|开孔|开窗|窗/);
 // Words left out before a name is read: "not cut" in its many forms, "no text", a number such as "No. 1", and notes that are joined to the bends by "and", "with" or a sign.
 // "Bend lines - no cut" holds bends: the words that say it is not cut are left out. A "no" counts only right before the word for a bend, and "bend lines" stay bend lines after a word like "note".
 const NOT_CUT =
@@ -198,13 +200,15 @@ const noteOn = (n) => {
     rest = line ? w.slice(k + 1) : w.filter((x) => !NEGATION.test(x));
   return rest.some((x) => NOTE_WORD.test(x) && !NEGATION.test(x));
 };
-const roleOf = (name) => {
-  const n = String(name)
+const nameOf = (name) =>
+  String(name)
     .replace(/(?<![a-z])don['’]t(?![a-z])/gi, 'dont')
     .replace(NOT_CUT, ' ')
     .replace(NO_NOTE, ' ')
     .replace(NUMBER, ' ')
     .replace(WITH_NOTE, ' ');
+const roleOf = (name) => {
+  const n = nameOf(name);
   return ZONE_NAME.test(n) && (BEND_NAME.test(n) || TANGENT.test(n))
     ? 'skip'
     : BEND_NAME.test(n)
@@ -216,6 +220,11 @@ const roleOf = (name) => {
       : SKIP_NAME.test(n)
         ? 'skip'
         : 'cut';
+};
+// A name that speaks of bends and of openings, such as WINDOW_FRAME_BEND: its closed shapes are cut, its straight lines from edge to edge are bends.
+const bothOf = (name) => {
+  const n = nameOf(name);
+  return roleOf(name) === 'cut' && BEND_NAME.test(n) && RELIEF_WORD.test(n);
 };
 
 export function parseDXF(text) {
@@ -456,6 +465,7 @@ export function parseDXF(text) {
     name: n,
     count: curves.filter((c) => c.layer === n).length,
     role: roleOf(n),
+    ...(bothOf(n) ? { both: true } : {}),
   }));
   if (!layers.some((l) => l.role === 'cut')) for (const l of layers) if (l.role === 'skip') l.role = 'cut';
   const U = { 1: INCH, 2: 304.8, 4: 1, 5: 10, 6: 1000 };
@@ -948,7 +958,10 @@ const isSlot = (h) => {
     w = (h.len / 2 - Math.sqrt(Math.max(0, (h.len * h.len) / 4 - Math.PI * h.area))) / (Math.PI / 2);
   return Math.abs(w - r.h) < 0.03 * r.h && r.w > 1.02 * r.h;
 };
-export function crossings(curves, parts, centres = false) {
+// Drawn as a centre line, it is the axis of the hole even when it runs exactly from edge to edge. This counts where a layer is only read as bends (centres = 'drawn').
+// most: how far a line may end before the edge, in mm. Without it a line may miss the edge by 5 mm or a tenth of its length.
+const AXIS_TYPE = /cent|mitte|中心|dash\s*dot|strichpunkt/i;
+export function crossings(curves, parts, centres = false, most = null) {
   const g = [];
   for (const c of curves
     .flatMap((c) => {
@@ -1003,13 +1016,13 @@ export function crossings(curves, parts, centres = false) {
             hi = Math.max(...k.map((v) => v[1])),
             miss = Math.max(lo - a, b - hi),
             sum = k.reduce((s, v) => s + v[1] - v[0], 0);
-          if (miss > Math.max(5, (centres ? 0.15 : 0.1) * L) || sum < 0.4 * L) continue;
+          if (miss > (most ?? Math.max(5, (centres ? 0.15 : 0.1) * L)) || sum < 0.4 * L) continue;
           const whole = ink.filter(([s, e]) => Math.min(b, e) - Math.max(a, s) > 1e-6),
             exact = Math.abs(Math.min(...whole.map((v) => v[0])) - a) < 0.1 && Math.abs(Math.max(...whole.map((v) => v[1])) - b) < 0.1;
           if (
             centres &&
             ((p.outer.d && Math.abs(off(p.outer.c)) < 0.1) ||
-              (!exact &&
+              ((!exact || (centres === 'drawn' && x.on.some((s) => AXIS_TYPE.test(s.c.ltype || '')))) &&
                 p.inners.some((h) => {
                   if (Math.abs(off(h.c)) > 0.1 || along(h.c) < a || along(h.c) > b || (!h.d && !isSlot(h))) return false;
                   const w = h.d || minRect(h.pts).h;
@@ -1031,6 +1044,43 @@ export function crossings(curves, parts, centres = false) {
   return out;
 }
 
+// A relief cut may be drawn a little past the edge of the plate. The parts of its two ends that stick out by at most this length are cut off at the edge.
+function trimEnds(l, o, most) {
+  const P = l.pts,
+    meet = (p, q) => {
+      let f = null;
+      P.forEach((a, i) => {
+        const c = P[(i + 1) % P.length],
+          r = [q[0] - p[0], q[1] - p[1]],
+          s = [c[0] - a[0], c[1] - a[1]],
+          k = r[0] * s[1] - r[1] * s[0];
+        if (Math.abs(k) < 1e-12) return;
+        const t = ((a[0] - p[0]) * s[1] - (a[1] - p[1]) * s[0]) / k,
+          u = ((a[0] - p[0]) * r[1] - (a[1] - p[1]) * r[0]) / k;
+        if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (f == null || t > f)) f = t;
+      });
+      return f;
+    };
+  let pts = o.pts,
+    off = 0;
+  for (let end = 0; end < 2; end++) {
+    pts = pts.slice().reverse();
+    if (inside(pts[0], P) || touches(pts[0], P, 0.05)) continue;
+    let gone = 0,
+      i = 0,
+      t = null;
+    for (; i + 1 < pts.length; i++) {
+      t = meet(pts[i], pts[i + 1]);
+      const d = hyp(pts[i], pts[i + 1]);
+      gone += t == null ? d : t * d;
+      if (t != null || gone > most) break;
+    }
+    if (t == null || gone > most) return null;
+    pts = [[pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1])], ...pts.slice(i + 1)];
+    off += gone;
+  }
+  return off && pts.length > 2 ? { ...o, pts, len: o.len - off, gap: hyp(pts[0], pts[pts.length - 1]) } : null;
+}
 // An open notch whose two ends lie on a closed line belongs to that line: the short way between its ends is replaced by the notch.
 function notchInto(l, o) {
   const P = l.pts,
@@ -1066,8 +1116,29 @@ function notchInto(l, o) {
   };
 }
 
-// scale: mm per drawing unit. layers: {name: 'cut' | 'bend' | 'skip'}. closeGaps: join gaps up to this size in mm. bends: the number of bends that the buyer stated, or null.
-export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = null } = {}) {
+// A line that cuts off only one corner of the plate: between its two ends the outline has a single corner.
+function cutsCorner(o, plate) {
+  const P = plate.outer.pts,
+    C = cornersOf(P, true),
+    at = (p) => {
+      let sum = 0,
+        b = null;
+      P.forEach((a, i) => {
+        const c = P[(i + 1) % P.length],
+          d = segDist(p, a, c);
+        if (!b || d < b.d) b = { d, s: sum + Math.min(hyp(a, p), hyp(a, c)) };
+        sum += hyp(a, c);
+      });
+      return b.s;
+    };
+  const [a, z] = [at(o.pts[0]), at(o.pts[o.pts.length - 1])].sort((x, y) => x - y),
+    between = C.map(at).filter((s) => s > a + 0.5 && s < z - 0.5).length,
+    onEnd = C.map(at).filter((s) => Math.abs(s - a) <= 0.5 || Math.abs(s - z) <= 0.5).length;
+  return between === 1 || C.length - between - onEnd === 1;
+}
+
+// scale: mm per drawing unit. layers: {name: 'cut' | 'bend' | 'skip'}. closeGaps: join gaps up to this size in mm. bends: the number of bends that the buyer stated, or null. flat: the material or the process allows no bends.
+export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = null, flat = false } = {}) {
   const own = (n) => Object.hasOwn(layers, n),
     role = (n) => (own(n) ? layers[n] : doc.layers.find((l) => l.name === n)?.role || 'cut');
   const sc = (c) => ({
@@ -1077,10 +1148,95 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
     layer: c.layer,
     ltype: c.ltype,
   });
-  const cutsRaw = doc.curves.filter((c) => role(c.layer) === 'cut').map(sc),
-    issues = [];
+  let cutsRaw = doc.curves.filter((c) => role(c.layer) === 'cut').map(sc);
+  const issues = [],
+    read = {};
   let bendsRaw = doc.curves.filter((c) => role(c.layer) === 'bend').map(sc);
   const loopsOf = (list) => buildLoops(dedupe(list, 0.02).out, 0.05).loops.filter((l) => Math.abs(signedArea(l.pts)) > 1);
+  // One unbroken straight line from edge to edge cannot be an opening: it would cut the part in two. It is a bend line when nothing else in the drawing speaks against it:
+  // no other layer holds bend lines, no number of bends is stated, the outline lies on another layer, and the material can be bent. Both ends reach the edge within 1 mm (our own limit), and more than a corner lies on each side.
+  // The axis of a hole is no bend line, and lines that cross each other inside the plate are none: a sheet cannot be bent along both. Bend lines of a tray meet in its cut corners, within 2 mm of the outline (our own limit).
+  // In all other cases the layer is read as cut lines, and the answer asks about lines from edge to edge.
+  const asked = !flat && bends == null && !bendsRaw.length ? doc.layers.filter((l) => l.both && !own(l.name)).map((l) => l.name) : [],
+    both = new Set(asked);
+  const plates = asked.length ? groupParts(loopsOf(cutsRaw.filter((c) => !both.has(c.layer))), []) : [],
+    holed = plates.map((p) => ({
+      ...p,
+      inners: [
+        ...p.inners,
+        ...loopsOf(cutsRaw.filter((c) => both.has(c.layer)))
+          .map(finishLoop)
+          .filter((l) => l.area < 0.9 * p.outer.area && l.pts.every((q) => inside(q, p.outer.pts))),
+      ],
+    }));
+  const found = asked
+    .map((n) => {
+      const mine = cutsRaw.filter((c) => c.layer === n),
+        shapes = loopsOf(mine);
+      if (
+        !plates.length ||
+        shapes.some((l) => !plates.some((p) => l.pts.every((q) => inside(q, p.outer.pts) || touches(q, p.outer.pts, 0.1))))
+      )
+        return null;
+      return {
+        n,
+        mine,
+        shapes,
+        lines: buildLoops(dedupe(mine, 0.02).out, 0.05)
+          .open.filter((o) => cornersOf(o.pts, false).length === 2)
+          .map((o) => ({
+            o: {
+              ...o,
+              ltype: mine.find(
+                (c) => AXIS_TYPE.test(c.ltype || '') && c.pts.every((p) => segDist(p, o.pts[0], o.pts[o.pts.length - 1]) < 0.06),
+              )?.ltype,
+            },
+          }))
+          .map(({ o }) => ({ o, X: crossings([o], holed, 'drawn', 1).filter((x) => !cutsCorner(o, x.part)) }))
+          .filter((k) => k.X.length),
+      };
+    })
+    .filter(Boolean);
+  const all0 = found.flatMap((f) => f.lines),
+    meet = (a, b) => {
+      const r = [a.q[0] - a.p[0], a.q[1] - a.p[1]],
+        s = [b.q[0] - b.p[0], b.q[1] - b.p[1]],
+        k = r[0] * s[1] - r[1] * s[0];
+      if (Math.abs(k) < 1e-6 * a.len * b.len) return null;
+      const t = ((b.p[0] - a.p[0]) * s[1] - (b.p[1] - a.p[1]) * s[0]) / k,
+        u = ((b.p[0] - a.p[0]) * r[1] - (b.p[1] - a.p[1]) * r[0]) / k;
+      return t > 0 && t < 1 && u > 0 && u < 1 ? [a.p[0] + t * r[0], a.p[1] + t * r[1]] : null;
+    };
+  const crossed = (k) =>
+    all0.some(
+      (m) =>
+        m !== k &&
+        m.X.some((x) =>
+          k.X.some(
+            (y) =>
+              x.part === y.part &&
+              x.lines.some((a) =>
+                y.lines.some((b) => {
+                  const c = meet(a, b);
+                  return c && !touches(c, x.part.outer.pts, 2);
+                }),
+              ),
+          ),
+        ),
+    );
+  const bent = found.map((f) => ({ ...f, lines: f.lines.filter((k) => !crossed(k)) }));
+  for (const { n, mine, shapes, lines } of bent) {
+    const on = new Map(),
+      hit = lines.map((k) => k.o),
+      gone = mine.filter((c) => hit.some((o) => c.pts.every((p) => segDist(p, o.pts[0], o.pts[o.pts.length - 1]) < 0.06)));
+    if (!gone.length) continue;
+    for (const k of lines) for (const x of k.X) on.set(x.part, [...(on.get(x.part) || []), ...x.lines]);
+    cutsRaw = cutsRaw.filter((c) => !gone.includes(c));
+    bendsRaw.push(...gone);
+    read[n] = 'bend';
+    issues.push({ code: 'lines-as-bends', layer: n, n: hit.length, bends: [...on.values()].reduce((s, l) => s + mergeBends(l).length, 0) });
+    if (shapes.length) issues.push({ code: 'bend-layer-shapes', layer: n, n: shapes.length, outline: false });
+  }
   // A small closed shape on a bend layer is a cutout, not a bend: up to 5% of the plate, or 15 mm on a small part (our own limits). A large box with straight sides along the outline is the bend lines of a tray, drawn as one shape or as four lines.
   // It is an opening when it lies in another such box or beside other bend lines, or covers less than a quarter of the plate, unless its corners meet the corner notches or one of its sides runs on the outline. Beside other bend lines the corners must lie within 5 mm of the outline, and those of a small shape within 2 mm (our own limits).
   const all = bboxOf([...cutsRaw, ...bendsRaw].flatMap((c) => c.pts)),
@@ -1244,10 +1400,19 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
       const b = bboxOf(l.pts);
       return foldBox && b[0] > foldBox[0] + 0.5 && b[1] > foldBox[1] + 0.5 && b[2] < foldBox[2] - 0.5 && b[3] < foldBox[3] - 0.5;
     };
+  // On a layer that is named after openings the box is one, unless the layer also holds the outline: then the name is that of the part, such as WINDOW_SILL.
+  // It is no opening when its corners meet the cut corners within 2 mm, as bend lines do, or when it is drawn as a centre line or dashed (our own limits).
+  const opening = (n) => OPENING_NAME.test(n) && !doc.layers.find((l) => l.name === n)?.both;
   for (const n of new Set(cutsRaw.map((c) => c.layer)))
     if (!own(n)) {
       const mine = cutsRaw.filter((c) => c.layer === n),
-        hit = loopsOf(mine).filter((l) => {
+        drawn = (l) =>
+          mine.some(
+            (c) =>
+              /cent|dash|phantom|hidden|mitte|strich|verdeckt|中心|虚线/i.test(c.ltype || '') &&
+              c.pts.every((p) => l.pts.some((q) => hyp(p, q) < 0.06)),
+          ),
+        like = loopsOf(mine).filter((l) => {
           const s = boxOf(l),
             o = s && !small(l.pts) && aroundOf(l, 5.1);
           return (
@@ -1255,14 +1420,15 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
             !amidBends(l) &&
             !s.every((e) => onEdge(e, l.pts)) &&
             !cornersOf(l.pts, true).every((p) => touches(p, o.pts, 0.1)) &&
-            (meets(l, s, 10) > 2 ||
-              mine.some(
-                (c) =>
-                  /cent|dash|phantom|hidden|mitte|strich|verdeckt|中心|虚线/i.test(c.ltype || '') &&
-                  c.pts.every((p) => l.pts.some((q) => hyp(p, q) < 0.06)),
-              ))
+            (meets(l, s, 10) > 2 || drawn(l))
           );
-        });
+        }),
+        pane = (l) =>
+          opening(n) &&
+          !mine.some((c) => c.pts.every((p) => touches(p, aroundOf(l, 5.1).pts, 0.06))) &&
+          !drawn(l) &&
+          meets(l, boxOf(l), 2) < 3,
+        hit = like.filter((l) => !pane(l));
       const folds = (l) => {
           const o = bboxOf(aroundOf(l, 5.1).pts),
             mid = (c) => [0, 1].map((k) => (c.pts[0][k] + c.pts[c.pts.length - 1][k]) / 2),
@@ -1282,17 +1448,20 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
         bendsRaw.push(
           ...F.flatMap((f) => f.own).map((s) => ({ pts: [s.p, s.q], len: s.len, circle: null, layer: n, ltype: gone[0].ltype })),
         );
+        hit.forEach((l, k) => issues.push({ code: 'box-as-bends', layer: n, n: F[k].own.length, w: size(l.pts)[0], h: size(l.pts)[1] }));
         continue;
       }
-      if (hit.length)
+      // Bends are stated, and the drawing holds no line for them: the answer names the opening that lies where bend lines can lie.
+      const shown = hit.length ? hit : bends > 0 && !bendsRaw.length ? like : [];
+      if (shown.length)
         issues.push({
           code: 'box-on-cut',
           layer: n,
-          box: bboxOf(hit[0].pts),
-          total: F.every((f) => f.n === F[0].n) ? F[0].n : null,
-          w: size(hit[0].pts)[0],
-          h: size(hit[0].pts)[1],
-          alone: !loopsOf(mine).some((l) => !hit.some((k) => k.pts.every((p, i) => l.pts[i] && hyp(p, l.pts[i]) < 1e-6))),
+          box: bboxOf(shown[0].pts),
+          total: hit.length && F.every((f) => f.n === F[0].n) ? F[0].n : null,
+          w: size(shown[0].pts)[0],
+          h: size(shown[0].pts)[1],
+          alone: !loopsOf(mine).some((l) => !shown.some((k) => k.pts.every((p, i) => l.pts[i] && hyp(p, l.pts[i]) < 1e-6))),
         });
     }
   const { out, dup, dupLen } = dedupe(cutsRaw, 0.02);
@@ -1304,17 +1473,27 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
     open = a.open.concat(b.open);
   if (open.length && closeGaps > 0) {
     let notches = 0;
-    open = open.filter((o) => {
-      const a = o.pts[0],
-        b = o.pts[o.pts.length - 1],
-        m = o.pts[o.pts.length >> 1];
-      if (o.pts.length < 3 || o.gap > closeGaps * 1.0001 || !loops.some((l) => inside(m, l.pts))) return true;
-      const i = loops.findIndex((l) => touches(a, l.pts, 0.05) && touches(b, l.pts, 0.05) && !touches(m, l.pts, 0.05));
-      if (i < 0) return true;
-      loops[i] = notchInto(loops[i], o);
-      notches++;
-      return false;
-    });
+    open = open
+      .map((o) => {
+        if (o.pts.length < 3) return o;
+        for (const l of loops)
+          if (inside(o.pts[o.pts.length >> 1], l.pts)) {
+            const t = trimEnds(l, o, closeGaps);
+            if (t) return t;
+          }
+        return o;
+      })
+      .filter((o) => {
+        const a = o.pts[0],
+          b = o.pts[o.pts.length - 1],
+          m = o.pts[o.pts.length >> 1];
+        if (o.pts.length < 3 || o.gap > closeGaps * 1.0001 || !loops.some((l) => inside(m, l.pts))) return true;
+        const i = loops.findIndex((l) => touches(a, l.pts, 0.05) && touches(b, l.pts, 0.05) && !touches(m, l.pts, 0.05));
+        if (i < 0) return true;
+        loops[i] = notchInto(loops[i], o);
+        notches++;
+        return false;
+      });
     if (notches) issues.push({ code: 'closed-gaps', n: notches, mm: closeGaps });
     const r = buildLoops(
       open.map((o) => ({ pts: o.pts, len: o.len })),
@@ -1382,15 +1561,25 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
     });
     issues.push({ code: 'open-outline', n: outline.length, mm: fix ? fix.mm : null, at: gapsAt(outline, scale), block: true });
   } else if (big.length) {
-    const fix = closable(big, (pts) => pts.length > 2 && Math.abs(signedArea(pts)) > 1 && parts.some((p) => inside(pts[0], p.outer.pts)));
+    const hole = (pts) => pts.length > 2 && Math.abs(signedArea(pts)) > 1 && parts.some((p) => inside(pts[0], p.outer.pts)),
+      atEdge = (o) =>
+        o.pts.length > 2 && parts.some((p) => touches(o.pts[0], p.outer.pts, 0.05) && touches(o.pts[o.pts.length - 1], p.outer.pts, 0.05)),
+      notch = big.filter(atEdge),
+      free = big.filter((o) => !notch.includes(o)); // notches lie at the edge of the plate, windows inside it
+    const fix = closable(big, hole),
+      pane = notch.length && free.length ? closable(free, hole) : null;
     const X = crossings(big, parts),
       across = X.length,
       used = new Set(X.flatMap((x) => x.curves));
-    const edge = big.filter(
-      (o) =>
-        o.pts.length > 2 && parts.some((p) => touches(o.pts[0], p.outer.pts, 0.05) && touches(o.pts[o.pts.length - 1], p.outer.pts, 0.05)),
-    ).length; // notches at the edge of the plate
-    if (fix) issues.push({ code: 'open-cutout', n: Math.max(fix.n, edge), mm: fix.mm, at: gapsAt(big, scale), ...(edge ? { edge } : {}) });
+    const edge = notch.length;
+    if (pane) {
+      const k = closable(notch, hole);
+      issues.push(
+        { code: 'open-cutout', n: pane.n, mm: pane.mm, at: gapsAt(free, scale) },
+        { code: 'open-cutout', n: edge, mm: k ? k.mm : Math.max(...notch.map((o) => o.gap)), at: gapsAt(notch, scale), edge },
+      );
+    } else if (fix)
+      issues.push({ code: 'open-cutout', n: Math.max(fix.n, edge), mm: fix.mm, at: gapsAt(big, scale), ...(edge ? { edge } : {}) });
     else
       issues.push({
         code: 'open-lines',
@@ -1402,8 +1591,8 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
         lines: X.flatMap((x) => x.lines),
       });
   }
-  const read = doc.layers.map((l) => [l.name, role(l.name)]);
-  if (!parts.length && !outline.length) throw new ReadError('no-closed', { n: big.length, layers: read });
+  if (!parts.length && !outline.length)
+    throw new ReadError('no-closed', { n: big.length, layers: doc.layers.map((l) => [l.name, role(l.name)]) });
   // Closed shapes on a layer that was ignored because of its name: they may belong to the part.
   const box = (pts) => {
       const b = bboxOf(pts);
@@ -1432,6 +1621,7 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
         big2 = (pts) => box(pts) > most * 1.001;
       if (shapes.length) left.push({ layer: l.name, n: shapes.length, larger: shapes.some((x) => big2(x.pts)) });
       // An outline with a gap on such a layer, or with one side missing. And an opening of 10 mm or more: its one line lacks up to 5 mm and a twentieth of its length, or closing it gives a rectangle (our own limits). Three lines alone can be a dimension and are left out, one polyline with four corners is not.
+      // A narrow L, a triangle or a plate that stands on a corner fills less than half of its upright box. It is an outline when everything that is priced lies inside it.
       const O = buildLoops(dedupe(mine, 0.02).out, 0.05).open,
         slit = O.filter((o) => {
           const [w, h] = size(o.pts);
@@ -1463,8 +1653,14 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
           closes: slit.every((o) => o.gap <= 5),
         });
       if (!shapes.some((x) => big2(x.pts))) {
-        const want = (pts) =>
-            pts.length > 3 && big2(pts) && Math.abs(signedArea(pts)) > 0.5 * box(pts) && parts.some((p) => inside(p.outer.c, pts)),
+        const want = (pts) => {
+            if (pts.length < 3 || !big2(pts)) return false;
+            const A = Math.abs(signedArea(pts)) / box(pts);
+            return (
+              (pts.length > 3 && A > 0.5 && parts.some((p) => inside(p.outer.c, pts))) ||
+              (A > 0.1 && parts.every((p) => p.outer.pts.every((q) => inside(q, pts))))
+            );
+          },
           fix = closable(O, want),
           one = fix ? null : O.find((o) => want(o.pts) && o.gap < 0.6 * o.len);
         if (fix || one) left.push({ layer: l.name, n: 1, larger: true, gap: fix ? fix.mm : one.gap, closes: !!fix });
@@ -1479,7 +1675,7 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
     });
   if (left.length)
     issues.push({ code: 'ignored-shapes', layers: left, n: left.reduce((s, x) => s + x.n, 0), larger: left.some((x) => x.larger) });
-  return { parts: outline.length ? [] : parts, open: big, issues };
+  return { parts: outline.length ? [] : parts, open: big, issues, read };
 }
 
 // The same outline, openings and bend lines after a move and a turn: 'same'. After a flip as well: 'mirror'. A flat part without bends can be turned over, so its mirror image is the same part. So is a mirror image with every bend the other way.

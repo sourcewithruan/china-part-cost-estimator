@@ -49,9 +49,16 @@ export const maybeSheet = (p) => {
 // A free surface saved as small planes, as after a conversion from a printing file. A cut part has at most a few slanted planes. 12 directions are our own limit: none of about 900 other files of ours has more than 0.
 export const faceted = (g) => (g?.shape?.facets ?? 0) >= 12;
 // Thick sheet drawn with sharp corners: it can as well be milled from a block. 3.2 mm is the thickest sheet with a published price.
+// So can a thinner U or Z when its stated material is 6061: that alloy is the usual one for milling, and it cracks in a bend.
 export const maybeBlock = (p) => {
   const s = p.geo?.sheet;
-  return p.src?.type === 'step' && p.process === 'sheet' && !!s?.sharp && s.bends.length > 0 && s.t > 3.2;
+  return (
+    p.src?.type === 'step' &&
+    p.process === 'sheet' &&
+    !!s?.sharp &&
+    s.bends.length > 0 &&
+    (s.t > 3.2 || (s.bends.length > 1 && p.material === 'A6061' && !p.asks.material))
+  );
 };
 // The same with two bends or more, a U or a Z: it is priced as milled, and may as well be bent.
 export const maybeBent = (p) => {
@@ -60,6 +67,20 @@ export const maybeBent = (p) => {
 };
 const down = (a) => [...a].sort((x, y) => y - x),
   mm = (v) => trim(v, 2) + ' mm';
+// The bends come from a layer whose name speaks of bends and of openings: the reason for no price names the layer, and how to read it as cut lines.
+const readLines = (o, p) => {
+  const l = (p.issues || []).filter((i) => i.code === 'lines-as-bends');
+  if (!l.length) return;
+  const one = l.length === 1 && l[0].n === 1,
+    n = l.reduce((s, i) => s + i.n, 0),
+    names = l.map((i) => i.layer).join(', '),
+    t = o.text,
+    en = ` The bends are ${one ? '1 line' : n + ' lines'} from edge to edge on the layer ${names}, whose name speaks of bends and of openings. If ${one ? 'it is' : 'they are'} cut, `,
+    zh = `这里的折弯是图层 ${names} 上从一边直通另一边的 ${n} 条线，这个名字里既有折弯又有开口的字。如果是切割线，`,
+    set = l.map((i) => `"${i.layer}": "cut"`).join(', ');
+  o.api = { en: `${t.en}${en}state dxf_layers: {${set}}.`, zh: `${t.zh}${zh}请填 dxf_layers: {${set}}。` };
+  o.text = { en: `${t.en}${en}read the layer as cut lines.`, zh: `${t.zh}${zh}请把这个图层改成切割线。` };
+};
 export function limits(p, seller) {
   const out = [],
     g = p.geo || {},
@@ -116,14 +137,15 @@ export function limits(p, seller) {
     const n = p.bends ?? s.bends.length,
       [w, h] = s.blank;
     if (n && t > 10)
-      add(
+      (add(
         'stop',
         'bend-too-thick',
         'thickness_mm',
         `${mm(t)} is too thick to bend. The published limit is 10 mm. Use machined or welded parts.`,
         `${mm(t)} 太厚，折不了弯，公开的上限是 10 mm。请改用机加工或焊接。`,
         'pcb',
-      );
+      ),
+        readLines(out.at(-1), p));
     else if (n && t > 6.35)
       add(
         'warn',

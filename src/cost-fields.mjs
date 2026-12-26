@@ -40,6 +40,9 @@ export const MATERIAL = {
   NYLON_CF_FDM: 'CFP',
   TITANIUM_TC4_SLM: 'TC4P',
 };
+// The stated process or material allows no bends, such as a laser-cut board of MDF.
+export const staysFlat = (q) =>
+  PROCESS[q.process] ? PROCESS[q.process] !== 'sheet' : !!MATERIAL[q.material] && !MATERIALS[MATERIAL[q.material]].p.includes('sheet');
 // The usual name of a material, when the part is printed.
 export const PRINTED = { ABS: 'ABS_FDM', TITANIUM_TC4: 'TITANIUM_TC4_SLM', SS_316L: 'STEEL_316L_SLM' };
 export const SELLER = ['online_platform', 'factory'];

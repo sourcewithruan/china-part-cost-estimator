@@ -14,6 +14,7 @@ import {
   stack,
   narrow,
   field,
+  guessed,
   numField,
   textField,
   pick,
@@ -35,6 +36,7 @@ import { connect, refresh, markExample, copyForAI, saveProject, pickProject } fr
 import { planRequest, planToProject, planFromRecord, planState, pageTwins, oddNames } from './page-state.mjs';
 import { readPlan } from './plan-api.mjs';
 import { Checker } from './check.mjs';
+import { lineOf, known } from './project.mjs';
 import { READ, SRC, GROUPS, DUR, LNY, LAST, HOLIDAYS, EXTRA_WORK, OFF, OFF_OF, LANES, DESTS, MODES } from './plan-data.mjs';
 import { day, iso, plan, idsOf } from './plan-model.mjs';
 import { fmt as dateText, stepName, changes, supplierMessage } from './plan-text.mjs';
@@ -198,11 +200,22 @@ const chk = (k, en, zh) =>
 // In an opened project a value that is not from the project says so beside its name.
 const notSaid = (k) =>
   record && unset().includes(k)
-    ? h('span', { class: 'tiny' }, L(' not in the project, please set it here', ' 项目里没写，请在这里填'))
+    ? k === 'dest' && known(lineOf(record, 'delivery_country'))
+      ? L('please choose it here', '请在这里选')
+      : k === 'qty' && known(lineOf(record, 'quantity_batch'))
+        ? L(
+            `the project reads "${String(lineOf(record, 'quantity_batch').value.v).slice(0, 20)}", please set it here`,
+            `项目里写的是“${String(lineOf(record, 'quantity_batch').value.v).slice(0, 20)}”，请在这里填`,
+          )
+        : narrow()
+          ? L('not in the project', '项目里没写')
+          : L('not in the project, please set it here', '项目里没写，请在这里填')
     : null;
+const mine = (k, label, ...v) => (notSaid(k) ? guessed(label, notSaid(k), k, () => touch(k), ...v) : field(label, ...v));
 const sel = (k, label, opts, num2) =>
-  field(
-    [label, notSaid(k)],
+  mine(
+    k,
+    label,
     pick(k, st[k], opts, (v) => set(k, num2 ? +v : v), { 'aria-label': label }),
   );
 function step1() {
@@ -232,10 +245,7 @@ function step1() {
               { style: 'width:190px', 'aria-label': L('Product name', '产品名') },
             ),
           ),
-          field(
-            [L('Goods needed at the destination by', '货要在哪天到目的地'), notSaid('need')],
-            dateField('need', L('Date needed', '需要的日期')),
-          ),
+          mine('need', L('Goods needed at the destination by', '货要在哪天到目的地'), dateField('need', L('Date needed', '需要的日期'))),
           field(L('Work starts on', '从哪天开始'), dateField('start', L('Start date', '开始日期'))),
           sel(
             'stage',
@@ -250,8 +260,9 @@ function step1() {
             true,
           ),
           st.stage < 3
-            ? field(
-                [L('Prototype rounds', '打样轮数'), notSaid('rounds')],
+            ? mine(
+                'rounds',
+                L('Prototype rounds', '打样轮数'),
                 numField('rounds', st.rounds, (v) => set('rounds', v), {
                   min: 1,
                   max: 8,
@@ -260,8 +271,9 @@ function step1() {
                 }),
               )
             : null,
-          field(
-            [L('Products in the batch', '批量套数'), notSaid('qty')],
+          mine(
+            'qty',
+            L('Products in the batch', '批量套数'),
             numField('qty', st.qty, (v) => set('qty', v), { min: 1, max: 1000, int: true, label: L('Products in the batch', '批量套数') }),
           ),
           sel(
@@ -1064,6 +1076,17 @@ addEventListener(
     if (k) touch(k);
   },
   true,
+);
+addEventListener(
+  'kept',
+  (e) => {
+    const k = e.target?.dataset?.k;
+    if (unset().includes(k)) {
+      touch(k);
+      redraw();
+    }
+  },
+  true,
 ); // what a person chose here
 // Order values that nobody chose: not changed on this page and not stated in the opened project.
 const SAID = {
@@ -1076,7 +1099,7 @@ const SAID = {
 let stated = new Set(store.get('ruan-plan-stated') || []);
 const unset = () => Object.keys(SAID).filter((k) => !touched.has(k) && !stated.has(k) && !(k === 'rounds' && st.stage >= 3));
 const twinLines = () => {
-  const l = pageTwins(record, ready() ? planRequest(st, over) : {});
+  const l = pageTwins(record, ready() ? planRequest(st, over) : {}, touched.has('dest'));
   return [
     ...l.slice(0, 2).map((w) => h('div', { class: 'msg' }, Lo(w.detail))),
     l.length > 2
@@ -1106,7 +1129,7 @@ connect({
     en: 'No parts chosen. Choose them on the page, or call ruanTools.run("plan_schedule", request).',
     zh: '还没有选零件。请在页面上选，或调用 ruanTools.run("plan_schedule", request)。',
   },
-  twins: (q) => pageTwins(record, q),
+  twins: (q) => pageTwins(record, q, touched.has('dest')),
   defaults: () =>
     unset().map((k) => ({
       pointer: '/' + SAID[k][0],
@@ -1178,7 +1201,7 @@ connect({
     return { status: 'ok' };
   },
   async open(R) {
-    const { request, view: v } = planFromRecord(R),
+    const { request, view: v, guessed } = planFromRecord(R),
       { state, over: days, odd } = planState(request),
       base = {
         ...BLANK,
@@ -1197,7 +1220,7 @@ connect({
     setRecord(R);
     touched.clear();
     touch();
-    stated = new Set(Object.keys(SAID).filter((k) => state[k] != null));
+    stated = new Set(Object.keys(SAID).filter((k) => state[k] != null && !guessed.includes(SAID[k][0])));
     store.set('ruan-plan-stated', [...stated]);
     Object.assign(ui, view(v));
     keep();

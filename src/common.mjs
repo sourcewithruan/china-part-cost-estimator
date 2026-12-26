@@ -198,6 +198,15 @@ export function numField(
   i.addEventListener('input', () => check(false));
   i.addEventListener('change', () => check(true));
   i.addEventListener('focus', () => i.select());
+  // The same value typed again is a choice too. The browser reports no change for it.
+  const first = i.value;
+  let typed = false;
+  i.addEventListener('input', () => {
+    typed = true;
+  });
+  i.addEventListener('blur', () => {
+    if (typed && !held && i.value === first && first !== '') i.dispatchEvent(new Event('kept', { bubbles: true }));
+  });
   return i;
 }
 // A text that is too long is refused and stays in the field. It is never cut.
@@ -264,6 +273,37 @@ export const seg = (key, value, opts, set, label) =>
     ),
   );
 export const field = (label, ...v) => h('div', { class: 'f' }, h('label', null, label), h('div', { class: 'v' }, v));
+// A value that the page filled in: a mark below the name of the field, and a button that makes it a choice. Not inside the label, where a click on the name would press it.
+export const guessed = (label, mark, key, keep, ...v) =>
+  h(
+    'div',
+    { class: 'f' },
+    h(
+      'div',
+      { class: 'gs' },
+      h('label', null, label),
+      h(
+        'div',
+        { class: 'tiny' },
+        mark,
+        ' ',
+        h(
+          'button',
+          {
+            type: 'button',
+            class: 't',
+            'data-k': 'keep-' + key,
+            onclick: () => {
+              keep();
+              redraw();
+            },
+          },
+          L('Keep this value', '保留这个值'),
+        ),
+      ),
+    ),
+    h('div', { class: 'v' }, v),
+  );
 export const act = (key, label, fn) => h('button', { type: 'button', class: 't', 'data-k': key, onclick: fn }, label);
 
 /* paging inside one screen */

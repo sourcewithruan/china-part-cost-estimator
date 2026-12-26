@@ -1,0 +1,14 @@
+{
+ "parts": [
+  {
+   "file": "holes-all-on-one-layer.dxf",
+   "material": "AL_5052",
+   "thickness_mm": 2
+  }
+ ],
+ "quantities": [
+  50
+ ],
+ "destination": "US",
+ "freight": "ex_works"
+}

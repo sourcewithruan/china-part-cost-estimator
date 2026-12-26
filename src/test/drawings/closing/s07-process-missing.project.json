@@ -1,0 +1,43 @@
+{
+ "schema": "project/1",
+ "schema_version": "1.0",
+ "project": {
+  "id": "P1",
+  "title_en": "Test"
+ },
+ "parts": [
+  {
+   "id": "plate",
+   "name_en": "plate",
+   "process": "sheet",
+   "cost": {
+    "length_mm": 120,
+    "width_mm": 80,
+    "thickness_mm": 1.5,
+    "material": "AL_5052"
+   }
+  },
+  {
+   "id": "knob",
+   "name_en": "knob",
+   "cost": {
+    "length_mm": 40,
+    "width_mm": 40,
+    "height_mm": 20,
+    "volume_percent": 40,
+    "material": "PLA_FDM"
+   }
+  }
+ ],
+ "cost_inputs": {
+  "quantities": [
+   20
+  ],
+  "destination": {
+   "country": "US"
+  },
+  "freight": {
+   "mode": "ex_works"
+  }
+ }
+}

@@ -127,6 +127,18 @@ const PER = { in: 25.4, ft: 304.8, cm: 10, m: 1000, mm: 1 },
     mm: /^(mm|millimet(er|re)s?|毫米)$/i,
   };
 const unitOf = (s) => Object.keys(UNITS).find((u) => UNITS[u].test(String(s).trim())) || null;
+// A length of the project record in mm. Without a unit it is in mm already. null: the unit is no known length.
+const SMALL = [
+  [0.001, /^(um|μm|µm|microns?|micromet(er|re)s?|微米)$/i],
+  [0.0254, /^(mil|mils|thou)$/i],
+];
+export const toMM = (v, unit) => {
+  const u = String(unit ?? '')
+      .trim()
+      .replace(/\.$/, ''),
+    k = !u ? 1 : (PER[unitOf(u)] ?? SMALL.find((x) => x[1].test(u))?.[0]);
+  return k == null ? null : typeof v === 'number' ? +(v * k).toFixed(6) : v;
+};
 export const TO_MM = N(
   'Sizes are in mm: inches × 25.4, cm × 10, m × 1000, ft × 304.8.',
   '尺寸用毫米：英寸乘 25.4，厘米乘 10，米乘 1000，英尺乘 304.8。',
@@ -328,6 +340,30 @@ export class Checker {
           this.corrections.push({ pointer: p, from: v, to: hit[0] });
           return hit[0];
         }
+        // means: what a longer text can stand for. It is asked, never chosen here.
+        const m = spec.means?.(v);
+        if (m?.several) {
+          this.err(
+            'AMBIGUOUS_VALUE',
+            p,
+            v,
+            `"${v}" names more than one country. Which one is meant? Choose one destination.`,
+            `“${v}”里有不止一个国家，是哪一个？请选一个目的地。`,
+            { allowed: m.ids.length ? m.ids : ids },
+          );
+          return undefined;
+        }
+        if (m?.ids.length > 1) {
+          this.err(
+            'AMBIGUOUS_VALUE',
+            p,
+            v,
+            `"${v}" can mean ${m.ids.join(' or ')}. Choose one.`,
+            `“${v}”可以指 ${m.ids.join(' 或 ')}，请选一个。`,
+            { allowed: m.ids, did_you_mean: m.named },
+          );
+          return undefined;
+        }
         const hint = spec.hint && Object.keys(spec.hint).find((x) => same(x) === w),
           say = spec.say && Object.keys(spec.say).find((x) => same(x) === w),
           means = spec.sense ? ids.map((k) => `${k}: ${spec.sense[k]}`).join('; ') : '';
@@ -337,7 +373,10 @@ export class Checker {
           v,
           `"${v}" is not known here.${say ? ' ' + spec.say[say].en : ''}${means ? ` ${means}.` : ''}`,
           `不认识“${v}”。${say ? spec.say[say].zh : ''}`,
-          { allowed: ids, did_you_mean: hint ? spec.hint[hint] : say || spec.sense ? null : nearest(v, spec.values) },
+          {
+            allowed: ids,
+            did_you_mean: hint ? spec.hint[hint] : m?.ids.length ? m.ids[0] : say || spec.sense ? null : nearest(v, spec.values),
+          },
         );
         return undefined;
       }

@@ -1,7 +1,7 @@
 {
  "schema": "cost-result/1",
  "status": "ok",
- "tool_version": "7.0.0",
+ "tool_version": "7.1.0",
  "data_date": "2026-12-24",
  "assumptions": [
   {

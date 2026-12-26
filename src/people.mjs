@@ -4,6 +4,8 @@ import { WORDS } from './plan-api.mjs';
 import { PROCESSES, PLACES } from './project-fields.mjs';
 import { explain, spoken } from './glossary.mjs';
 import { cellNote } from './cost-extra.mjs';
+import { MATERIAL, PRINTED } from './cost-fields.mjs';
+import { MATERIALS } from './cost-rates.mjs';
 
 const MON = 'January February March April May June July August September October November December'.split(' ');
 const COUNTRY = {
@@ -13,7 +15,7 @@ const COUNTRY = {
   NL: ['the Netherlands', '荷兰'],
   GB: ['the United Kingdom', '英国'],
 };
-const PLACE = {
+export const PLACE = {
   US_EAST: ['the US East Coast', '美国东岸'],
   US_WEST: ['the US West Coast', '美国西岸'],
   EU_NORTH: ['Northern Europe', '欧洲北部'],
@@ -276,9 +278,11 @@ export const tail = (R, l, max = 3) => {
   }
   return o;
 };
+// These stand above the result: the record holds two values, or values that nobody chose.
+const ON_TOP = ['TWO_VALUES', 'QUANTITY_NOT_CLEAR', 'NOBODY_CHOSE'];
 const warn = (R, l, max = 3, skip = new Set()) => {
   const w = (R.warnings || []).filter(
-    (x, i, A) => !skip.has(x.code) && x.code !== 'TWO_VALUES' && A.findIndex((y) => y.detail?.en === x.detail?.en) === i,
+    (x, i, A) => !skip.has(x.code) && !ON_TOP.includes(x.code) && A.findIndex((y) => y.detail?.en === x.detail?.en) === i,
   );
   return w.length
     ? [
@@ -302,6 +306,30 @@ const data = (R, l) => [
 
 /* ---------- cost ---------- */
 const SELL = { online_platform: ['online platform', '线上平台'], factory: ['factory', '工厂'] };
+// A printed price holds for the printing material. The page says which one, and when it is not the material of the request.
+const printedIn = (x, used, R, l) => {
+  const z = l === 'zh',
+    name = (c) => MATERIALS[MATERIAL[c]].n[l],
+    L = (s) => s.split(', '),
+    got = L(x.material),
+    stated = !(R.priced || []).some((p) => p.tool_chose.includes('material'))
+      ? (x.only_for ? [...new Set(x.only_for.map((p) => p.material_stated))] : L(used.material)).filter(
+          (m) => !got.includes(PRINTED[m] || m),
+        )
+      : [];
+  const who = (l) => l.map((p) => p[z ? 'zh' : 'en']).join(z ? '、' : ', '),
+    only = !x.only_for
+      ? ''
+      : z
+        ? `只换 ${who(x.only_for)}，${who(x.unchanged)} 不变`
+        : `only ${who(x.only_for)}, while ${who(x.unchanged)} ${x.unchanged.length === 1 ? 'stays' : 'stay'} as priced above`;
+  if (x.process !== 'printing_3d') return only && (z ? `（${only}）` : ` (${only})`);
+  const a = got.map(name).join(z ? '、' : ', '),
+    b = stated.map(name).join(z ? '、' : ', ');
+  return z
+    ? `（${only && only + '；'}打印材料是 ${a}${b ? `，不是您要的 ${b}` : ''}）`
+    : ` (${only && only + '; '}printed in ${a}${b ? `, not in the material you stated, ${b}` : ''})`;
+};
 export function costPage(R, l) {
   const z = l === 'zh',
     a = R.answer,
@@ -381,7 +409,7 @@ export function costPage(R, l) {
         : '**No process was stated, and the shape does not settle it. Per product, without freight:**',
       '',
       ...[other.as_priced, ...other.other].map(
-        (x, i) => `- ${nm(x)}${i ? '' : z ? '（上面用的）' : ' (used above)'}${z ? '：' : ': '}${cost(x)}`,
+        (x, i) => `- ${nm(x)}${i ? printedIn(x, other.as_priced, R, l) : z ? '（上面用的）' : ' (used above)'}${z ? '：' : ': '}${cost(x)}`,
       ),
     );
   }
@@ -422,7 +450,7 @@ export function costPage(R, l) {
         ? `一套里有 ${trim(pieces, 0)} 个定制零件。下面「每套」都是指这一整套。`
         : `One product holds ${trim(pieces, 0)} custom pieces. "Per product" means all of them together.`,
     );
-  const first = (R.warnings || []).filter((w) => w.code !== 'TWO_VALUES' && (a.check_first || []).includes(w.code));
+  const first = (R.warnings || []).filter((w) => !ON_TOP.includes(w.code) && (a.check_first || []).includes(w.code));
   if (first.length)
     o.push(
       '',
@@ -550,7 +578,16 @@ export function costPage(R, l) {
             if (y.no_price) return z ? `${who}没有价` : `no ${who}price`;
             const [v, , , all] = value(y);
             return z ? `${who}每套 ${$(v)}，整单 ${$(all)}` : `${who}${$(v)} per product, ${$(all)} whole order`;
-          }).join(z ? '；' : '; ')}`,
+          }).join(z ? '；' : '; ')}${
+            x.also_counts
+              ? z
+                ? `（含${x.also_counts
+                    .map((p) => p.zh)
+                    .join('、')
+                    .replace(/^(?=[\w$])/, ' ')}，上面的价里没有它）`
+                : ` (with ${x.also_counts.map((p) => p.en).join(', ')}, which the price above does not hold)`
+              : ''
+          }`,
       ),
     );
   o.push(
@@ -903,7 +940,7 @@ const harmless = (v, k) =>
 export const page = (name, R, l, detail) => {
   ALL = (detail || R.inputs_used?.detail) === 'detailed';
   toldAll = false;
-  const two = (R.warnings || []).filter((w) => w.code === 'TWO_VALUES').map((w) => tx(harmless(w.detail), l)),
+  const two = (R.warnings || []).filter((w) => ON_TOP.includes(w.code)).map((w) => tx(harmless(w.detail), l)),
     t =
       (two.length
         ? `**${l === 'zh' ? '先看这里' : 'Read this first'}${l === 'zh' ? '：' : ':'}** ${two.length === 1 ? two[0] : '\n\n' + two.map((x) => '- ' + x).join('\n')}\n\n`

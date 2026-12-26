@@ -74,7 +74,12 @@ export async function browser(...more) {
         if (await run('return location.protocol !== "about:" && !!window.ruanTools').catch(() => false)) break;
         await new Promise((r) => setTimeout(r, 50));
       }
-      return { run, errors: seen, close: () => send('Target.closeTarget', { targetId }) };
+      return {
+        run,
+        size: (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 500 }, s),
+        errors: seen,
+        close: () => send('Target.closeTarget', { targetId }),
+      };
     },
     async close() {
       const end = new Promise((r) => proc.on('exit', r));

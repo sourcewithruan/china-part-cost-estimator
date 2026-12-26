@@ -70,10 +70,19 @@ const SAY = {
   approval_tests: ['approval tests', '认证测试'],
   instant_quote_site: ['a website with instant prices', '当场出价的网站'],
 };
+// A piece of JSON, such as "thickness_mm": 1.5, is there to be copied. It stays as it is.
+const COPY = '"\\w+": ?(?:"[^"]*")?',
+  KEEP = new RegExp('(`[^`]*`|https?\\S+|' + COPY + ')'),
+  CODE = new RegExp('(`[^`]*`|' + COPY + ')'),
+  noCode = (s) =>
+    s
+      .split(CODE)
+      .filter((_, i) => i % 2 === 0)
+      .join('');
 export function spoken(text, l) {
   const i = l === 'zh' ? 1 : 0;
   return text
-    .split(/(`[^`]*`|https?\S+)/)
+    .split(KEEP)
     .map((s, k) =>
       k % 2
         ? s
@@ -101,13 +110,13 @@ export function explain(text, l) {
   for (const [re, en, zh] of T) {
     const say = l === 'zh' ? zh : en;
     if (!say) continue;
-    let i = L.findIndex((x) => !/^\|/.test(x) && !/^\*\*[^*]*\*\*$/.test(x) && re.test(x.replace(/`[^`]*`/g, '')));
+    let i = L.findIndex((x) => !/^\|/.test(x) && !/^\*\*[^*]*\*\*$/.test(x) && re.test(noCode(x)));
     if (i >= 0) {
       let done = false;
       L[i] = L[i]
-        .split(/(`[^`]*`)/)
-        .map((s) =>
-          done || s[0] === '`'
+        .split(CODE)
+        .map((s, k) =>
+          done || k % 2
             ? s
             : s.replace(re, (m, ...a) => {
                 done = true;
@@ -117,7 +126,7 @@ export function explain(text, l) {
               }),
         )
         .join('');
-    } else if (L.some((x) => re.test(x.replace(/`[^`]*`/g, ''))))
+    } else if (L.some((x) => re.test(noCode(x))))
       last.push(`${L.map((x) => x.match(re)?.[0]).find(Boolean)}${l === 'zh' ? '：' : ': '}${say}`);
   }
   if (last.length)

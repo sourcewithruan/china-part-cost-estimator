@@ -61,7 +61,8 @@ tr.pick{cursor:pointer}tr.pick:hover td{color:var(--blue)}tr.pick.on td:first-ch
 .dl>:nth-child(odd){color:var(--grey);padding-right:20px}
 .dl>:nth-child(even){text-align:right}
 .f{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);min-height:41px;font-size:15px}
-.f>label,.f>span:first-child{color:var(--grey);line-height:1.3}
+.f>label,.f>span:first-child,.gs>label{color:var(--grey);line-height:1.3}
+.gs{line-height:1.3}.gs .t{padding:0;min-height:0;font-size:inherit;color:var(--ink);border-bottom:1px solid var(--mid)}.gs .t:hover{border-color:var(--blue)}
 .f .v{display:flex;align-items:center;gap:8px;justify-content:flex-end;min-width:0}
 input[type=text],input[type=date],select,textarea{background:#fff;border:0;border-bottom:1px solid var(--mid);height:32px;padding:0 2px;min-width:0}
 input[type=text]:focus,input[type=date]:focus,select:focus,textarea:focus{border-bottom-color:var(--blue);box-shadow:inset 0 -1px 0 var(--blue);outline:none}
@@ -103,6 +104,9 @@ footer .count{color:var(--ink)}
 .tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);font-size:15px;min-height:44px;align-items:flex-end;overflow:hidden}
 .tabs button{padding:10px 0 8px;color:var(--grey);white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
+/* A message above the fields takes the place of the heading: the tab says the same word. It is still read aloud. */
+.tabs~.panel>.msg:first-child{border-top:0;padding:4px 0}
+.tabs~.panel>.msg+h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .panel.off{display:none}
 header{gap:16px}header .logo{height:22px;margin-right:0}header .wide{display:none}
 footer{gap:16px}.btn{height:44px}footer button.t{min-height:44px}

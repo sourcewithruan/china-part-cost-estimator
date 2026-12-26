@@ -1,0 +1,15 @@
+{
+ "parts": [
+  {
+   "file": "window-bends-on-their-own-layer.dxf",
+   "material": "AL_5052",
+   "thickness_mm": 2,
+   "bends": 4
+  }
+ ],
+ "quantities": [
+  50
+ ],
+ "destination": "US",
+ "freight": "ex_works"
+}

@@ -1,25 +1,29 @@
 // The questions behind a project: what is settled, what is not, and answers that do not hold what the chosen idea says. The page decision-map.html and the build use it.
 import { ok, fit, tidyNumbers, LIMITS } from './result.mjs';
 import { N } from './text.mjs';
-import { numbersIn } from './words.mjs';
+import { numbersIn, readDate } from './words.mjs';
 import { twinWarnings } from './project.mjs';
 
-const dayIn = (s) => /\d{4}-\d{2}-\d{2}/.exec(s || '')?.[0] || '';
 // Points against the answer with a date after the day of the decision. A point against an idea that was not chosen, or against another objection, is no objection to the answer.
+// unread: the points whose day, or the day of the decision itself, is written in a way that cannot be read. Nobody can tell from here whether they came later.
 function laterObjections(d) {
-  const day = dayIn(d.decided_on),
-    o = [];
-  if (d.status !== 'settled' || !day) return o;
+  const day = readDate(d.decided_on),
+    later = [],
+    unread = [];
+  if (d.status !== 'settled' || !String(d.decided_on ?? '').trim()) return { later, unread };
   const go = (l, up) => {
     for (const x of l || []) {
       if (x.kind === 'idea' && ['not_chosen', 'changed_later'].includes(x.status)) continue;
-      if (x.kind === 'against' && up !== 'against' && dayIn(x.said_on) > day)
-        o.push([x.text || x.exact_words, [x.said_by, x.said_on].filter(Boolean).join(', ')].filter(Boolean).join(' / '));
+      if (x.kind === 'against' && up !== 'against' && String(x.said_on ?? '').trim()) {
+        const on = readDate(x.said_on),
+          l = !on || !day ? unread : on > day ? later : null;
+        l?.push([x.text || x.exact_words, [x.said_by, x.said_on].filter(Boolean).join(', ')].filter(Boolean).join(' / '));
+      }
       go(x.children, x.kind);
     }
   };
   go(d.discussion, null);
-  return o;
+  return { later, unread };
 }
 export function decisionView(P) {
   const all = P.decisions || [],
@@ -71,7 +75,7 @@ export function decisionView(P) {
     settled: all
       .filter((d) => d.status === 'settled')
       .map((d) => {
-        const later = laterObjections(d);
+        const { later, unread } = laterObjections(d);
         return {
           id: d.id,
           question: d.question,
@@ -80,6 +84,7 @@ export function decisionView(P) {
           decided_on: d.decided_on ?? null,
           ...(open(d).length ? { open_questions: open(d) } : {}),
           ...(later.length ? { objections_after_decision: later } : {}),
+          ...(unread.length ? { objections_with_unread_date: unread } : {}),
         };
       }),
     not_settled: all
@@ -98,6 +103,15 @@ export function remarks(D) {
   for (const c of D.conflicts) put(c.id, c.detail);
   for (const x of D.settled)
     for (const t of x.objections_after_decision || []) put(x.id, N(`Somebody objected after the decision: ${t}`, `定了以后有人反对：${t}`));
+  for (const x of D.settled)
+    for (const t of x.objections_with_unread_date || [])
+      put(
+        x.id,
+        N(
+          `A date cannot be read, so it is not clear whether this objection came after the decision${x.decided_on ? ` (${x.decided_on})` : ''}. Please check: ${t}`,
+          `日期读不出，不知道这条反对是不是定了以后${x.decided_on ? `（${x.decided_on}）` : ''}才说的，请核对：${t}`,
+        ),
+      );
   return o;
 }
 
@@ -140,6 +154,12 @@ function nextStep(D, twins) {
     D.settled.filter((x) => x.objections_after_decision),
     (s) => `Somebody objected after the decision: ${s}. Ask if the answer stands.`,
     (s) => `定了以后有人反对：${s}。请问清楚答案还算不算。`,
+    '个',
+  );
+  say(
+    D.settled.filter((x) => x.objections_with_unread_date),
+    (s) => `The date of an objection or of the decision cannot be read: ${s}. Check whether the objection came after the decision.`,
+    (s) => `有反对意见，但日期读不出：${s}。请核对是不是定了以后才说的。`,
     '个',
   );
   if (twins.length) {

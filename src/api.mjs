@@ -7,10 +7,22 @@ import { DUR, SRC, READ, GROUPS as PGROUPS } from './plan-data.mjs';
 import { STEP_CALENDAR } from './plan-model.mjs';
 import { GROUPS } from './cost-rates.mjs';
 import { Checker, obj, str, one, list, toSchema, nearest } from './check.mjs';
+import { assumed } from './people.mjs';
 import { ok, failed, fit, LIMITS, tidyNumbers, exitCode, errorView, TOOL_VERSION } from './result.mjs';
 import { N } from './text.mjs';
 import { depthOf } from './json.mjs';
-import { live, known, PROJECT, applySteps, PROJECT_REF, readProject, costFromProject, planFromProject, twinWarnings } from './project.mjs';
+import {
+  live,
+  known,
+  PROJECT,
+  applySteps,
+  PROJECT_REF,
+  readProject,
+  costFromProject,
+  planFromProject,
+  twinWarnings,
+  NO_WAY,
+} from './project.mjs';
 import { PROCESSES } from './project-fields.mjs';
 const PROCESS_IDS = Object.keys(PROCESSES);
 import { resultSchema } from './result-schema.mjs';
@@ -212,15 +224,14 @@ const withProject = (spec, d) => ({
 });
 // A part to be made whose process nobody stated has no price. It is named with what is missing, in the result and among the errors.
 const WANT = {
-    length_mm: ['length', '长'],
-    width_mm: ['width', '宽'],
-    height_mm: ['height', '高'],
-    thickness_mm: ['thickness', '板厚'],
-    diameter_mm: ['diameter', '直径'],
-    material: ['material', '材料'],
-    file: ['file', '文件'],
-  },
-  NO_WAY = { process: ['process not stated', '缺工艺'], process_not_priced: ['no price stored for its process', '这种工艺没有存价格'] };
+  length_mm: ['length', '长'],
+  width_mm: ['width', '宽'],
+  height_mm: ['height', '高'],
+  thickness_mm: ['thickness', '板厚'],
+  diameter_mm: ['diameter', '直径'],
+  material: ['material', '材料'],
+  file: ['file', '文件'],
+};
 function nameParts(P, R, request, unmade) {
   const open = unmade.filter((u) =>
       (request.bought_items || []).some((x) => x.id === u.id && x.unit_price_usd == null && x.minutes_per_product == null),
@@ -295,6 +306,32 @@ function nameParts(P, R, request, unmade) {
       ...R.questions.filter((q) => !asked.some((u) => q.to === 'supplier' && q.en.startsWith(u.en + ':'))),
     ];
 }
+// Values that a page saved as its own defaults. They are used, and the result says that nobody chose them.
+function notChosen(R, l) {
+  const at = (R.warnings || []).findLastIndex((w) => w.code === 'TWO_VALUES') + 1,
+    say = (k) => l.map((x) => assumed(x, k)).join(k === 'zh' ? '；' : '; ');
+  R.assumptions = [
+    ...l.map((x) => ({
+      pointer: x.pointer,
+      value: x.value,
+      why: N('Default value of the page that saved the record. Nobody chose it.', '存这个文件的网页的默认值，没有人选过。'),
+    })),
+    ...(R.assumptions || []),
+  ];
+  R.warnings = [
+    ...(R.warnings || []).slice(0, at),
+    {
+      code: 'NOBODY_CHOSE',
+      pointer: l[0].pointer,
+      detail: N(
+        `Nobody chose these values, they are defaults of the page that saved the record: ${say('en')}. Ask before you rely on the result.`,
+        `这几项没有人选过，是存这个文件的网页的默认值：${say('zh')}。请先问清楚再用这个结果。`,
+      ),
+    },
+    ...(R.warnings || []).slice(at),
+  ];
+  if (R.answer?.check_first) R.answer.check_first = [...R.answer.check_first, 'NOBODY_CHOSE'];
+}
 const fromRecord = (fn, take, result, keep) => async (input, env) => {
   if (input.project == null || input.count_working_days != null) {
     const { project, ...own } = input,
@@ -306,7 +343,7 @@ const fromRecord = (fn, take, result, keep) => async (input, env) => {
   const ck = new Checker(),
     P = await readProject(input.project, ck, env);
   if (!P || ck.errors.length) return failed(result, READ, ck.errors, { corrections: ck.corrections });
-  const { request, from, notes, unmade } = take(P, input),
+  const { request, from, notes, unmade, defaults, faults } = take(P, input),
     dir = typeof input.project === 'string' ? input.project.replace(/[^\\/]*$/, '') : '',
     given = new Set((input.parts || []).map((p) => p?.file).filter(Boolean));
   for (const p of request.parts || []) if (dir && p?.file && !given.has(p.file) && !/^([a-z]:)?[\\/]/i.test(p.file)) p.file = dir + p.file;
@@ -318,10 +355,18 @@ const fromRecord = (fn, take, result, keep) => async (input, env) => {
       v = k[0] === 'parts' ? (input.parts || []).find((x) => x?.id === k[1])?.[k[2]] : input[k[0]];
     return v != null && (k.length < 2 || k[0] === 'parts' || typeof v !== 'object' || v[k[1]] != null);
   });
+  two.push(...faults);
+  const odd = two.find((w) => w.code === 'QUANTITY_NOT_CLEAR'),
+    gone = odd && (R.errors || []).findIndex((e) => e.code === 'MISSING_FIELD' && e.pointer === '/quantities');
+  if (odd && gone >= 0) {
+    two.splice(two.indexOf(odd), 1);
+    Object.assign(R.errors[gone], { pointer: odd.pointer, got: P.lines[+odd.pointer.split('/')[3]].value.v, detail: odd.detail });
+  }
   if (two.length) {
     R.warnings = [...two, ...(R.warnings || [])];
-    if (R.answer?.check_first) R.answer.check_first = ['TWO_VALUES', ...R.answer.check_first];
+    if (R.answer?.check_first && two.some((w) => w.code === 'TWO_VALUES')) R.answer.check_first = ['TWO_VALUES', ...R.answer.check_first];
   }
+  if (defaults.length && R.status !== 'error') notChosen(R, defaults);
   if (unmade) nameParts(P, R, request, unmade);
   stillOpen(P, R);
   if (Object.keys(namesZh(P)).length) R.names_zh = namesZh(P);

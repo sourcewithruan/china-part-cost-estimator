@@ -19,10 +19,11 @@ import { finishOK, MATERIALS, FINISHES, DESTS as CDESTS, EU_OTHER } from './cost
 import { STAGE, PMODE, PDEST, RISK, FLAG, PLAN_REQUEST } from './plan-api.mjs';
 import { LANES, DUR } from './plan-data.mjs';
 import { INCH } from './geo-flat.mjs';
-import { Checker, obj } from './check.mjs';
+import { Checker, obj, toMM } from './check.mjs';
 import { N } from './text.mjs';
+import { PLACE as PLACE_SAY } from './people.mjs';
 import { lineOf, known, costFromProject, planFromProject, twinWarnings } from './project.mjs';
-import { PROCESSES, countryCode } from './project-fields.mjs';
+import { PROCESSES, countryCode, portOf, against, AGAINST } from './project-fields.mjs';
 
 const ONE_PART = obj(PART, ''),
   ONE_ITEM = obj(ITEM, '');
@@ -448,6 +449,12 @@ const hasZh = (s) => /[\u3400-\u9fff]/.test(s || ''),
 // A name that the request can read back, in both languages. Otherwise the plain id is written.
 const readable = (spec, id, n) => (n && read(spec, n.en).o === id ? { v: n.en, v_zh: n.zh } : { v: id });
 // assumed: names of values that stand on the page and that nobody chose. They become no line, so the record does not state them as facts.
+// The names of those values that the opened record did not state either. They are saved with this mark, so that the next page and the command line know it.
+const notChosen = (W, was, l) => {
+  const guess = was.defaults.map((x) => x.field),
+    out = l.filter(([f, k, v]) => W.assumed.includes(f) && (v == null || guess.includes(k))).map((x) => x[1]);
+  return out.length ? out : null;
+};
 function writer(P, page, day, assumed = []) {
   const W = { P, day, written: [], kept: [], assumed: [], words: [], src: next(P.sources, 'S') };
   W.line = (field, part, value, same, text) => {
@@ -491,14 +498,15 @@ const title = (P, name) => {
   const k = hasZh(name) ? 'title_zh' : 'title_en';
   if (P.project[k] !== name && P.project.title_en !== name && P.project.title_zh !== name) P.project[k] = name;
 };
-const common = (W, q, r, country, mode) => {
+const common = (W, q, r, country, mode, fits) => {
   const n = q.quantities?.[0] ?? q.quantity,
     m = r.quantities?.[0] ?? r.quantity,
     rc = countryCode(r.destination?.country ?? r.destination);
   W.line('quantity_batch', null, { v: n, unit: 'products' }, m === n, `quantity: ${n} products`);
-  if (country && country !== 'XX') W.line('delivery_country', null, { v: country }, country === rc, `delivery country: ${country}`);
+  if (country && country !== 'XX') W.line('delivery_country', null, { v: country }, fits ?? country === rc, `delivery country: ${country}`);
   W.line('freight_mode', null, { v: mode }, r.freight_mode === mode, `freight: ${mode}`);
 };
+const sizeOf = (x) => (known(x) ? (toMM(x.value.v, x.value.unit) ?? x.value.v) : null);
 // base: a record that was opened, or null. q: the request of the page. The words that a person settled are never overwritten.
 export function costToProject(base, q, { day, shown, assumed = [], page = 'part-cost-estimate.html' }) {
   const P = structuredClone(base || newProject(q.name, hasZh(q.name), day));
@@ -520,13 +528,20 @@ export function costToProject(base, q, { day, shown, assumed = [], page = 'part-
   if (Object.keys(fr).length) rest.freight = { mode, ...fr };
   if (q.destination.country === 'XX') rest.destination = q.destination;
   const land = q.destination.country === 'XX' || countryCode(q.destination.country) ? q.destination.country : null;
-  const old = costFromProject(P).request,
+  const before = costFromProject(P),
+    old = before.request,
     was = (id) => (old.parts || []).find((x) => x.id === id) || {},
     nm = read(COST_REQUEST.fields.freight, old.freight).o?.mode;
   common(W, q, { ...old, freight_mode: nm }, land, mode);
   if (W.assumed.includes('quantity_batch')) rest.quantities = q.quantities;
   if (W.assumed.includes('delivery_country')) rest.destination = q.destination;
   if (W.assumed.includes('freight_mode')) rest.freight = { mode, ...fr };
+  const free1 = notChosen(W, before, [
+    ['quantity_batch', 'quantities', old.quantities],
+    ['delivery_country', 'destination', old.destination],
+    ['freight_mode', 'freight', old.freight?.mode],
+  ]);
+  if (free1) rest.not_chosen = free1;
   for (const r of q.parts || []) {
     let p = P.parts.find((x) => x.id === r.id);
     if (!p) {
@@ -568,8 +583,8 @@ export function costToProject(base, q, { day, shown, assumed = [], page = 'part-
     );
     if (t != null) {
       const x = lineOf(P, 'thickness', p.id);
-      W.line('thickness', p.id, { v: t, unit: 'mm' }, known(x) && x.value.v === t, `thickness: ${t} mm`);
-      if (!known(lineOf(P, 'thickness', p.id)) || lineOf(P, 'thickness', p.id).value.v !== t) cost.thickness_mm = t;
+      W.line('thickness', p.id, { v: t, unit: 'mm' }, sizeOf(x) === t, `thickness: ${t} mm`);
+      if (sizeOf(lineOf(P, 'thickness', p.id)) !== t) cost.thickness_mm = t;
     }
     p.cost = given(
       Object.fromEntries(
@@ -612,10 +627,23 @@ export function planToProject(base, q, { day, view, assumed = [], page = 'delive
   const P = structuredClone(base || newProject(q.name, hasZh(q.name), day));
   title(P, q.name);
   const W = writer(P, page, day, assumed),
-    old = planFromProject(P).request,
+    before = planFromProject(P),
+    old = before.request,
+    place = lineOf(P, 'delivery_country'),
+    land = known(place),
+    T = land ? place.value.v : null,
+    free = assumed.includes('delivery_country'),
+    kind = land ? against(T, q.destination) : null,
+    stays =
+      land &&
+      (free ||
+        !kind ||
+        portOf(old.destination) === q.destination ||
+        (place.value.status !== 'settled' && kind !== 'coast' && !(countryCode(T) && portOf(old.destination)))),
+    unchosen = P.schedule?.not_chosen?.includes?.('destination'),
     nm = read(PLAN_REQUEST.fields.freight_mode, old.freight_mode).o,
     country = { US_EAST: 'US', US_WEST: 'US', CA_EAST: 'CA', CA_WEST: 'CA', EU_NORTH: null }[q.destination];
-  common(W, q, { ...old, freight_mode: nm }, country === undefined ? q.destination : country, q.freight_mode);
+  common(W, q, { ...old, freight_mode: nm }, country === undefined ? q.destination : country, q.freight_mode, land ? stays : undefined);
   W.line('needed_by', null, { v: q.needed_by }, old.needed_by === q.needed_by, `goods needed by ${q.needed_by}`);
   if (q.prototype_rounds > 0)
     W.line(
@@ -637,9 +665,11 @@ export function planToProject(base, q, { day, view, assumed = [], page = 'delive
     'pieces_per_product',
     'duration_overrides',
     'view',
+    'not_chosen',
     ...SAVED,
   ])
     delete S[k];
+  const coast = P.schedule.destination;
   P.schedule = S;
   const own = planFromProject(P).request,
     product = Object.fromEntries(
@@ -647,10 +677,20 @@ export function planToProject(base, q, { day, view, assumed = [], page = 'delive
         ([k, v]) => (v || own.product[k]) && v !== (own.product[k] ?? (k === 'radio' || k === 'battery' ? 'none' : false)),
       ),
     );
+  // The record names the country, and nobody chose a place here: the line keeps saying where the goods go, beside the port that was saved before.
   P.schedule = {
     ...S,
     ...given({
-      destination: q.destination,
+      destination: land && free ? (unchosen ? null : coast) : q.destination,
+      not_chosen: notChosen(
+        W,
+        before,
+        ['needed_by', 'quantity', ...(land ? [] : ['destination']), 'freight_mode', 'prototype_rounds'].map((k) => [
+          { quantity: 'quantity_batch', destination: 'delivery_country' }[k] || k,
+          k,
+          old[k],
+        ]),
+      ),
       freight_mode: q.freight_mode,
       needed_by: W.assumed.includes('needed_by') ? q.needed_by : null,
       quantity: W.assumed.includes('quantity_batch') ? q.quantity : null,
@@ -667,10 +707,12 @@ export function planToProject(base, q, { day, view, assumed = [], page = 'delive
 
 /* ---------- out of project.json ---------- */
 // Facts for which the opened record states two values. They stand first on the page and in its result. now: the request that the page makes.
-export function pageTwins(P, now) {
+// chosen: a person chose the destination on the page.
+export function pageTwins(P, now, chosen) {
   if (!P?.lines?.length) return [];
   const cost = !now || 'quantities' in now,
-    { request, from } = cost ? costFromProject(P) : planFromProject(P);
+    { request, from, faults, coastOpen, beaten } = cost ? costFromProject(P) : planFromProject(P),
+    c = lineOf(P, 'delivery_country');
   const at = (q, f) => f.split('.').reduce((o, k) => (Array.isArray(o) ? o.find((x) => x?.id === k) : o?.[k]), q),
     norm = (f, v) => {
       const k = f.split('.'),
@@ -680,22 +722,73 @@ export function pageTwins(P, now) {
       const r = spec && v != null ? read(spec, v) : null;
       return JSON.stringify(r && !r.errors.length ? r.o : v);
     };
-  return twinWarnings(P, from, (f) => {
-    const v = at(now, f);
-    return v != null && norm(f, v) !== norm(f, at(request, f)) && N('The value on this page is used here.', '这次按页面上的值算。');
-  });
+  // The dates of the page are for the destination on the page. When the country of the project does not say the same, that stands at the top.
+  const at0 = `/project/lines/${P.lines.indexOf(c)}`,
+    far = [];
+  if (!cost && now.destination && known(c)) {
+    const T = c.value.v,
+      kind = against(T, now.destination),
+      place = PLACE_SAY[now.destination] || [now.destination, ' ' + now.destination],
+      unread = read(PLAN_REQUEST.fields.destination, request.destination).errors.length,
+      say = kind ? AGAINST[kind] : null,
+      line = (en, zh) =>
+        far.push({
+          code: 'TWO_VALUES',
+          pointer: at0,
+          detail: N(`${en} The dates here are for ${place[0]}.`, `${zh}下面的日期是按${place[1]}算的。`),
+        });
+    if (coastOpen && !kind && !beaten) {
+      if (!chosen)
+        line(
+          `The project names ${countryCode(T) === 'US' ? 'the United States' : 'Canada'} (${c.id}) without a coast.`,
+          `项目里只写了${countryCode(T) === 'US' ? '美国' : '加拿大'}（${c.id}），没写哪一岸。`,
+        );
+    } else if (kind || (!chosen && (unread || beaten)))
+      line(
+        `The project says that the goods go to ${T} (${c.id}).${say ? ' ' + say.en : unread && !kind ? ' That is not exact enough.' : ''}${beaten && !chosen ? ` The port saved in it is for ${PLACE_SAY[beaten]?.[0] || beaten}.` : ''}`,
+        `项目里写的送货国家是 ${T}（${c.id}）${say ? '，' + say.zh : unread && !kind ? '，还不够具体。' : '。'}${beaten && !chosen ? `里面存的港口是${PLACE_SAY[beaten]?.[1] || ' ' + beaten}。` : ''}`,
+      );
+  }
+  return [
+    ...far,
+    ...faults
+      .filter((f) => cost || !now.destination || f.pointer !== at0)
+      .map((f) =>
+        f.code !== 'QUANTITY_NOT_CLEAR'
+          ? f
+          : {
+              ...f,
+              detail: N(
+                `The quantity in the record reads "${lineOf(P, 'quantity_batch').value.v}". The quantities on this page are used here.`,
+                `项目里的批量数量写的是“${lineOf(P, 'quantity_batch').value.v}”，看不出是哪一个数。这次按页面上的数量算。`,
+              ),
+            },
+      ),
+    ...twinWarnings(P, from, (f) => {
+      const v = at(now, f);
+      return v != null && norm(f, v) !== norm(f, at(request, f)) && N('The value on this page is used here.', '这次按页面上的值算。');
+    }),
+  ];
 }
 // The same request as on the command line. shown: the quantities in the order of the page.
+// guessed: the values that nobody chose, although the record holds them.
 export const costFromRecord = (P) => {
-  const { request } = costFromProject(P),
+  const { request, defaults, unmade } = costFromProject(P),
     l = P.cost_inputs?.quantities;
-  return { request, shown: !Array.isArray(l) ? undefined : known(lineOf(P, 'quantity_batch')) ? l : [...l].sort((a, b) => a - b) };
+  return {
+    request,
+    unmade,
+    guessed: defaults.map((x) => x.field),
+    shown: !Array.isArray(l) ? undefined : known(lineOf(P, 'quantity_batch')) ? l : [...l].sort((a, b) => a - b),
+  };
 };
 export function planFromRecord(P) {
-  const { request: r } = planFromProject(P),
-    c = lineOf(P, 'delivery_country');
+  const { request: r, defaults, coastOpen, beaten } = planFromProject(P);
   if (r.destination === 'CA') r.destination = 'CA_EAST';
   if (r.freight_mode === 'ex_works') delete r.freight_mode;
-  void c;
-  return { request: r, view: P.schedule?.view };
+  return {
+    request: r,
+    guessed: [...defaults.map((x) => x.field), ...(coastOpen || beaten ? ['destination'] : [])],
+    view: P.schedule?.view,
+  };
 }

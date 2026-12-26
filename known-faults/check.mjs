@@ -1,6 +1,6 @@
 // Runs the requests of the known faults and compares the results with what they should be. Run: node known-faults/check.mjs [path of ruan.mjs]
 // A case with "fixed_in" belongs to a fault that is corrected since that version. The exit code is 1 when such a fault is back.
-// Faults 7, 9 and 17 and a part of fault 8 have no case here. Their issues say what to open.
+// Faults 7, 9, 17 and 33 and a part of faults 8, 29 and 32 have no case here, because only a web page shows them. Their issues say what to open.
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 const here = import.meta.dirname, program = path.resolve(process.argv[2] || path.join(here, '..', 'ruan.mjs'));
 const cases = JSON.parse(fs.readFileSync(path.join(here, 'cases.json'), 'utf8')), wrong = new Set(), back = new Set();

@@ -1,0 +1,159 @@
+{
+ "schema": "project/1",
+ "schema_version": "1.0",
+ "project": {
+  "id": "TEST",
+  "title_en": "Test part"
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "kind": "buyer_message",
+   "party": "BUYER",
+   "received": "2026-12-20",
+   "lang": "en",
+   "text": "Invented order."
+  }
+ ],
+ "parties": [
+  {
+   "id": "BUYER",
+   "role": "buyer",
+   "name": "Example buyer"
+  }
+ ],
+ "parts": [
+  {
+   "id": "P1",
+   "name_en": "block",
+   "kind": "make",
+   "process": "mill",
+   "per_set": 1,
+   "cost": {
+    "volume_percent": 60
+   }
+  }
+ ],
+ "lines": [
+  {
+   "id": "L1",
+   "field": "quantity_batch",
+   "value": {
+    "v": 50,
+    "unit": null,
+    "status": "settled",
+    "basis": "stated",
+    "src": [
+     "S1"
+    ],
+    "quote": "written in the order",
+    "by": "BUYER",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "L2",
+   "field": "material",
+   "part": "P1",
+   "value": {
+    "v": "6061-T6",
+    "unit": null,
+    "status": "settled",
+    "basis": "stated",
+    "src": [
+     "S1"
+    ],
+    "quote": "written in the order",
+    "by": "BUYER",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "L3",
+   "field": "overall_size",
+   "part": "P1",
+   "value": {
+    "v": [
+     80,
+     50,
+     20
+    ],
+    "unit": "mm",
+    "status": "settled",
+    "basis": "stated",
+    "src": [
+     "S1"
+    ],
+    "quote": "written in the order",
+    "by": "BUYER",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "L4",
+   "field": "delivery_country",
+   "value": {
+    "v": "United States",
+    "unit": null,
+    "status": "settled",
+    "basis": "stated",
+    "src": [
+     "S1"
+    ],
+    "quote": "written in the order",
+    "by": "BUYER",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "L5",
+   "field": "freight_mode",
+   "value": {
+    "v": "courier",
+    "unit": null,
+    "status": "settled",
+    "basis": "stated",
+    "src": [
+     "S1"
+    ],
+    "quote": "written in the order",
+    "by": "BUYER",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "L6",
+   "field": "finish",
+   "part": "P1",
+   "value": {
+    "v": "Powder coat, no paint",
+    "unit": null,
+    "status": "settled",
+    "basis": "stated",
+    "src": [
+     "S1"
+    ],
+    "quote": "written in the order",
+    "by": "BUYER",
+    "date": "2026-12-20"
+   }
+  },
+  {
+   "id": "L7",
+   "field": "finish",
+   "part": "P1",
+   "value": {
+    "v": "Paint, no powder coat",
+    "unit": null,
+    "status": "settled",
+    "basis": "stated",
+    "src": [
+     "S1"
+    ],
+    "quote": "written in the order",
+    "by": "BUYER",
+    "date": "2026-12-20"
+   }
+  }
+ ]
+}

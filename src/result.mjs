@@ -1,7 +1,7 @@
 // The frame that every result shares, and the two sizes it comes in.
 import { N } from './text.mjs';
 
-export const TOOL_VERSION = '7.0.0';
+export const TOOL_VERSION = '7.1.0';
 export const LIMITS = { concise: 4000, detailed: 20000 };
 const size = (o) => JSON.stringify(o).length;
 const EMPTY = { inputs_used: {}, assumptions: [], warnings: [], not_included: [], questions: [], next_step: null };
@@ -82,6 +82,8 @@ export const tidyNumbers = (o) =>
 export const NOISE = ['UNKNOWN_FIELD_KEPT', 'OWN_FIELD_NAME'],
   URGENT = [
     'TWO_VALUES',
+    'QUANTITY_NOT_CLEAR',
+    'NOBODY_CHOSE',
     'TEXT_AIMED_AT_AI',
     'NETWORK_PATH',
     'SIZE_UNIT_DOUBT',
@@ -110,6 +112,7 @@ export const NOISE = ['UNKNOWN_FIELD_KEPT', 'OWN_FIELD_NAME'],
     'SLENDER',
     'SHORT_FLANGE',
     'LINES_ACROSS',
+    'LINES_AS_BENDS',
     'BEND_PAIRS',
     'OPEN_CUTOUT',
     'ITEM_WITHOUT_PRICE',

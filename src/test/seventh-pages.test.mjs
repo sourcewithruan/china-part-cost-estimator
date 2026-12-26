@@ -221,7 +221,10 @@ for (const [p, k] of [
   const q = await see(PLAN, P);
   yes(
     '5 the date page names it as well, and marks the field',
-    (/Japan/.test(q.note) && /Destination not in the project/.test(q.steps[0])) || [q.note, q.steps[0].slice(0, 600)],
+    (/Japan/.test(q.note) && /Destination\s+please choose it here/.test(q.steps[0]) && /goods go to Japan/.test(q.steps[0])) || [
+      q.note,
+      q.steps[0].slice(0, 600),
+    ],
   );
 }
 {

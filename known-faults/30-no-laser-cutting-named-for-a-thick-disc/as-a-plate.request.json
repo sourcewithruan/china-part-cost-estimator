@@ -1,0 +1,16 @@
+{
+ "parts": [
+  {
+   "length_mm": 100,
+   "width_mm": 100,
+   "thickness_mm": 8,
+   "material": "ACRYLIC",
+   "process": "laser_cut_plastic_or_wood"
+  }
+ ],
+ "quantities": [
+  50
+ ],
+ "destination": "US",
+ "freight": "ex_works"
+}

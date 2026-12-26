@@ -6,6 +6,7 @@ import { planAccuracy } from './plan-calibration.mjs';
 import { Checker, str, numb, int, bool, date, list, obj, dict, one, any } from './check.mjs';
 import { ok, failed, ask, fit, LIMITS, tidyNumbers } from './result.mjs';
 import { N } from './text.mjs';
+import { PORTS, portsFor } from './project-fields.mjs';
 
 export { idsOf };
 export const STAGE = { nothing: 0, drawings: 1, supplier_chosen: 2, prototype_approved: 3, mold_approved: 4 };
@@ -154,34 +155,21 @@ export const PLAN_REQUEST = obj(
       { def: 'nothing', aka: ['stage', 'done'] },
     ),
     product: obj(PRODUCT, 'What the product consists of. Everything left out counts as false.', { req: true }),
-    destination: one(
-      [
-        ['US_EAST', 'US East Coast', 'New York', '美东', '美国东岸'],
-        ['US_WEST', 'US West Coast', 'Los Angeles', 'California', '美西', '美国西岸'],
-        ['DE', 'Germany', '德国'],
-        ['NL', 'Netherlands', 'Holland', '荷兰'],
-        ['EU_NORTH', 'EU', 'Europe', 'Northern Europe', 'FR', 'France', 'Belgium', '欧洲', '法国', '比利时'],
-        ['GB', 'UK', 'United Kingdom', 'England', 'Britain', '英国'],
-        ['CA_WEST', 'Vancouver', '温哥华'],
-        ['CA_EAST', 'Toronto', 'Montreal', '多伦多', '蒙特利尔'],
-        ['AU', 'Australia', '澳大利亚', '澳洲'],
-      ],
-      'Where the goods go.',
-      {
-        req: true,
-        two: {
-          US: ['US_EAST', 'US_WEST'],
-          USA: ['US_EAST', 'US_WEST'],
-          'United States': ['US_EAST', 'US_WEST'],
-          America: ['US_EAST', 'US_WEST'],
-          美国: ['US_EAST', 'US_WEST'],
-          CA: ['CA_WEST', 'CA_EAST'],
-          Canada: ['CA_WEST', 'CA_EAST'],
-          加拿大: ['CA_WEST', 'CA_EAST'],
-        },
-        aka: ['country', 'ship_to'],
+    destination: one(PORTS, 'Where the goods go.', {
+      req: true,
+      two: {
+        US: ['US_EAST', 'US_WEST'],
+        USA: ['US_EAST', 'US_WEST'],
+        'United States': ['US_EAST', 'US_WEST'],
+        America: ['US_EAST', 'US_WEST'],
+        美国: ['US_EAST', 'US_WEST'],
+        CA: ['CA_WEST', 'CA_EAST'],
+        Canada: ['CA_WEST', 'CA_EAST'],
+        加拿大: ['CA_WEST', 'CA_EAST'],
       },
-    ),
+      means: portsFor,
+      aka: ['country', 'ship_to'],
+    }),
     freight_mode: one(
       [
         ['courier', 'express', 'DHL', 'DHL express', 'FedEx', 'UPS', 'EMS', 'by courier', '快递', '国际快递'],

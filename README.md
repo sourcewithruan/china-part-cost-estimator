@@ -6,13 +6,13 @@ The results are estimates from published prices. They are not quotations.
 
 ## Status
 
-| Item | State of version 7.0.0 |
+| Item | State of version 7.1.0 |
 |---|---|
-| Version | 7.0.0, pre-release |
+| Version | 7.1.0, pre-release |
 | Outside users | None known |
 | Factory quotations for our own drawings | None compared with an estimate yet |
-| Known faults | 24 with an issue, and smaller ones in a list, see [Known faults](#known-faults) |
-| Tested on | Windows 11, Node.js 24 (the command line and the MCP server also with 22), Microsoft Edge |
+| Known faults | 14 with an open issue, and smaller ones in a list, see [Known faults](#known-faults) |
+| Tested on | Windows 11, Node.js 24 (the command line and the MCP server also with 22), Microsoft Edge. Ubuntu 24.04: only the automatic tests, nobody has looked at the web pages there |
 
 ## Functions
 
@@ -27,13 +27,13 @@ Processes: sheet metal, CNC milling and turning, 3D printing, vacuum casting, in
 
 Not read: PDF drawings, and tolerances, threads and notes in a STEP file.
 
-Units: STEP and DXF files in millimeters or inches are read. For a DXF file without a unit, the program chooses one from the size and says so in a warning. Dimensions in a request are in millimeters; another unit is refused, and the error gives the converted number. The cost page takes both. A project record is an exception, see [Known faults](#known-faults).
+Units: STEP and DXF files in millimeters or inches are read. For a DXF file without a unit, the program chooses one from the size and says so in a warning. Dimensions in a request are in millimeters; another unit is refused, and the error gives the converted number. The cost page takes both. In a project record each size can have its own unit: mm, cm, m, in, ft, mil or um. A size without a unit counts as millimeters.
 
 The plan of `plan_schedule` counts an order with a factory, including the search for a supplier. For an order on an online platform, state `"order_style": "instant_quote_site"`. In the example of [issue 24](known-faults/24-schedule-does-not-name-the-way-of-ordering/) this changes the time from 134 to 69 days.
 
 ## Files
 
-Download from the [release page of 7.0.0](https://github.com/sourcewithruan/china-part-cost-estimator/releases/tag/v7.0.0). The repository holds the source and the unpacked skills. The other built files are only on the release page.
+Download from the [release page of 7.1.0](https://github.com/sourcewithruan/china-part-cost-estimator/releases/tag/v7.1.0). The repository holds the source and the unpacked skills. The other built files are only on the release page.
 
 | File | Content |
 |---|---|
@@ -75,7 +75,7 @@ Command:
 node ruan.mjs estimate_cost request.json --format md
 ```
 
-Output of version 7.0.0, shortened where marked:
+Output of version 7.1.0, shortened where marked:
 
 ```text
 **Online platform $17.70 per product (range $11.68 to $26.08, whole order $885); factory $21.50 per product (range $14.63 to $32.40, whole order $1,075).** 50 products, delivered to the United States by courier. An estimate from published prices, not a quotation.
@@ -186,7 +186,7 @@ The page with the enclosure of the worked example, an invented part.
 
 ## Accuracy
 
-**Prices that the authors of the program had not seen:** 44 real prices (public quotations, payment records and price examples of shops) were kept apart and used only for testing. Typical error: 1.36 times, which means that half of the estimates are off by a factor of 1.36 or less. 41 of the 44 lie inside the stated range. By kind: 28 sheet metal prices with 1.36, 8 milling prices of platforms with 1.25, 5 milling prices of factories with 1.77, 3 printing prices with 1.06. The same prices have tested several versions, and the result was known after each. They show that a version is not worse; they are not new evidence. These parts and their sources are not published, so that they can test later versions too.
+**Prices that the authors of the program had not seen:** 44 real prices (public quotations, payment records and price examples of shops) were kept apart and used only for testing. Typical error: 1.36 times, which means that half of the estimates are off by a factor of 1.36 or less. 41 of the 44 lie inside the stated range. By kind: 28 sheet metal prices with 1.36, 8 milling prices of platforms with 1.25, 5 milling prices of factories with 1.77, 3 printing prices with 1.06. The same prices have tested several versions, and the result was known after each. They show that a version is not worse; they are not new evidence. Version 7.1.0 gives the same result as 7.0.0 for all of them. These parts and their sources are not published, so that they can test later versions too.
 
 **Prices left out when the rates were fitted:** 132 published prices from 24 websites are in [`src/cost-calibration.mjs`](src/cost-calibration.mjs). 24 of them did not set a rate. All 24 lie inside the range.
 
@@ -211,14 +211,17 @@ Limits:
 
 ## Known faults
 
-24 faults have an issue with the label [`known-fault`](https://github.com/sourcewithruan/china-part-cost-estimator/issues?q=label%3Aknown-fault). 20 of them are planned for the next version, 7.1.0. The files to repeat them are in [`known-faults/`](known-faults/). The same folder lists other known faults that have no issue. Examples that give a wrong price:
+14 faults have an open issue with the label [`known-fault`](https://github.com/sourcewithruan/china-part-cost-estimator/issues?q=is%3Aopen+label%3Aknown-fault). Version 7.1.0 corrected 20 faults of 7.0.0. 6 of the 14 came with 7.1.0, and one case of #26. The others were in 7.0.0 too. The files to repeat them are in [`known-faults/`](known-faults/). The same folder lists other known faults that have no issue. Examples that give a wrong price:
 
-- Dimensions in inches or centimeters in a project record are taken as millimeters. Write millimeters.
-- An open outline on a layer named `FRAME` or `BORDER` is not reported when the part fills half or less of its bounding box. The shape inside is priced in its place. Check the flat size in the result and state `dxf_layers`.
-- A milled part of aluminum 6061 with thin walls is priced as sheet metal. State `process` for such a part.
-- Straight bend lines on a DXF layer whose name contains `window`, `slot` or the Chinese word for window (窗口) are not counted as bends. State `bends`.
-- Arrows, angle arcs and window lines on a bend layer are counted as bends. Compare the number of bends in the result with the drawing.
-- Countersinks as deep as the sheet is thick are priced as plain holes. State `countersinks`.
+- Bend lines drawn as one rectangle on a DXF layer such as `WINDOW` or `CUTOUTS` are also cut out when they do not meet the cut corners. Put bend lines on a layer named `BEND`.
+- Lines from edge to edge that are not bends, such as the center line of the plate or a saw cut, are counted as bends on a layer such as `BEND_HOLES` or `BEND_CUT`. State the layer: `"dxf_layers": {"BEND_HOLES": "cut"}`.
+- Holes and windows of a tray become separate parts when the bend lines are on the layer of the outline. Put bend lines on a layer of their own.
+- Arrows, angle arcs and single window lines on a bend layer are counted as bends. State `bends`. Draw a window as a closed shape on a layer `CUT`, otherwise it is not in the price.
+- In a project record, two sizes with the same numbers, one in inches and one without a unit, are taken as the same. The first one is used, without a warning. Give every size a unit.
+
+For every sheet metal part, compare the number of bends and of cutouts in the result with the drawing.
+
+**Files saved by 7.0.0:** when a project has sizes in inches or centimeters, make the file again from the original project file. The page of 7.0.0 saved the numbers as millimeters, and a later version cannot see that.
 
 ## Reports
 

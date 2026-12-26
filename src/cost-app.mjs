@@ -16,6 +16,7 @@ import {
   stack,
   narrow,
   field,
+  guessed,
   numField,
   textField,
   pick,
@@ -70,7 +71,8 @@ import {
 } from './cost-parts.mjs';
 import { connect, refresh, markExample, addFile, fileOf, env, copyForAI, saveProject, pickProject } from './web-tools.mjs';
 import { costRequest, costToProject, costFromRecord, costState, typedPart, applyPart, pageTwins, oddNames } from './page-state.mjs';
-import { COVERS, MODE, back as wordOf } from './cost-fields.mjs';
+import { COVERS, MODE, back as wordOf, staysFlat } from './cost-fields.mjs';
+import { NO_WAY, lineOf, known } from './project.mjs';
 import { INCH } from './geo-flat.mjs';
 import { flatSVG, solidView } from './view.mjs';
 import { analyseSTEP } from './kernel.mjs';
@@ -166,14 +168,22 @@ const ORDER = {
   mode: ['freight', L2('freight', '运输')],
 };
 const unset = () => Object.keys(ORDER).filter((k) => !touched.has(k) && !stated.has(k) && (k !== 'dest' || st.dest));
-const tag = (k) =>
+const order = (k, label, ...v) =>
   unset().includes(k)
-    ? h(
-        'span',
-        { class: 'tiny' },
-        record ? L(' not in the project, please set it here', ' 项目里没写，请在这里填') : L(' default value', ' 默认值'),
+    ? guessed(
+        label,
+        record && k === 'q' && known(lineOf(record, 'quantity_batch'))
+          ? L('please set it here', '请在这里填')
+          : record
+            ? narrow()
+              ? L('not in the project', '项目里没写')
+              : L('not in the project, please set it here', '项目里没写，请在这里填')
+            : L('default value', '默认值'),
+        k,
+        () => touched.add(k),
+        ...v,
       )
-    : '';
+    : field(label, ...v);
 const twinLines = () => {
   const l = pageTwins(record, ask());
   return [
@@ -310,6 +320,7 @@ async function partsOf(name, opt = {}) {
           scale: opt.drawing_unit === 'mm' ? 1 : opt.drawing_unit === 'inch' ? INCH : 0,
           closeGaps: opt.close_gaps_mm || 0,
           bends: opt.bends ?? null,
+          flat: staysFlat(opt),
           layers: Object.fromEntries(Object.entries(opt.dxf_layers || {}).map(([k, v]) => [k, v === 'ignore' ? 'skip' : v])),
         })
       : fromSolids(name, await env.analyseSTEP(b, 'kf' in over ? over.kf : valueOf('kfT')));
@@ -858,7 +869,7 @@ function partPanel(p) {
 }
 function layers(p) {
   const pg = paged('lay' + p.id, p.src.doc.layers, 6),
-    role = (l) => (Object.hasOwn(p.src.layers, l.name) ? p.src.layers[l.name] : l.role);
+    role = (l) => (Object.hasOwn(p.src.layers, l.name) ? p.src.layers[l.name] : p.src.read?.get(l.name) || l.role);
   return h(
     'div',
     null,
@@ -1225,8 +1236,9 @@ function step3() {
         { style: 'width:200px', 'aria-label': L('Product name', '产品名') },
       ),
     ),
-    field(
-      [L('Quantities to compare', '比较三个数量'), tag('q')],
+    order(
+      'q',
+      L('Quantities to compare', '比较三个数量'),
       [0, 1, 2].map((i) =>
         numField(
           'q' + i,
@@ -1238,8 +1250,9 @@ function step3() {
         ),
       ),
     ),
-    field(
-      [L('Destination', '目的地'), tag('dest')],
+    order(
+      'dest',
+      L('Destination', '目的地'),
       pick(
         'dest',
         st.dest,
@@ -1251,8 +1264,9 @@ function step3() {
         { 'aria-label': L('Destination', '目的地') },
       ),
     ),
-    field(
-      [L('Freight', '运输'), tag('mode')],
+    order(
+      'mode',
+      L('Freight', '运输'),
       pick(
         'mode',
         st.mode,
@@ -1604,6 +1618,55 @@ function goodsRows(R) {
   return LINES.map(([k, n]) => [Lo(n), R.map((x) => x.mid.lines[k] || 0)]).filter((r) => r[1].some((v) => v > 0.005));
 }
 const missing = () => st.parts.length - good().length;
+// What the price does not hold, each with the reason: [name, reason].
+function notCounted() {
+  const P = good(),
+    off =
+      seller() === 'online_platform'
+        ? noPlatform(
+            st.parts.filter((p) => p.ok && !checks(p).some(closes)),
+            st.qty[st.pickQ],
+          )
+        : [],
+    why = (p) => checks(p).find(closes)?.text || ((o) => o && noPlatformText(o))(off.find((o) => o.p === p)) || L2('no price', '没有价格');
+  return [
+    ...st.parts.filter((p) => !P.includes(p)).map((p) => [p.name, Lo(why(p))]),
+    ...st.waiting.map((x) => [x.name || x.file, L('its file is not added', '还没有添加它的文件')]),
+    ...st.items
+      .filter((i) => !(i.unit > 0 || i.once > 0 || (i.kind === 'assembly' && i.minutes > 0)))
+      .map((i) => [
+        Lo(i.name),
+        ((u) => (u ? L(...NO_WAY[u.missing]) : L('no price entered', '没填价格')))(st.unmade?.find((u) => u.id === i.id)),
+      ]),
+  ];
+}
+// The first sentence is enough beside the price. The whole text stands in step 1 and in the tooltip. Several parts share one line.
+// Long lists keep the start and the end of a name, because names often differ only at the end.
+const shortNames = (l) => {
+  const m = Math.max(17, Math.floor(130 / Math.min(6, l.length))),
+    all = l.slice(0, 6).map((x) => x[0]),
+    cut =
+      all.join().length > 130
+        ? all.map((n) => (n.length > m ? n.slice(0, Math.ceil(m / 2) - 1).trimEnd() + '…' + n.slice(-Math.floor(m / 2)).trimStart() : n))
+        : all;
+  return [...cut, ...(l.length > 6 ? [L(`${l.length - 6} more`, `另 ${l.length - 6} 项`)] : [])].join(L(', ', '、'));
+};
+const outLines = (l) =>
+  l.length > 1
+    ? [
+        h(
+          'p',
+          { class: 'small', 'data-k': 'out', style: 'margin:3px 0 0', title: l.map((x) => x.join(L(': ', '：'))).join('\n') },
+          L(`${l.length} are not counted: ${shortNames(l)}.`, `${l.length} 项没有算：${shortNames(l)}。`),
+        ),
+      ]
+    : l.map(([n, w]) =>
+        h(
+          'p',
+          { class: 'small', 'data-k': 'out', style: 'margin:3px 0 0', title: w },
+          L(`${n} is not counted: `, `${n} 没有算：`) + w.split(/(?<=。)|(?<=\.)\s/)[0],
+        ),
+      );
 function step4() {
   if (!good().length && !priced().items.length) return empty();
   const R = results(),
@@ -1741,13 +1804,15 @@ function step4() {
             ' ',
           ]
         : '',
-      missing()
-        ? L(
-            `${missing()} ${missing() === 1 ? 'part has no price and is' : 'parts have no price and are'} left out. `,
-            `有 ${missing()} 个零件没有价格，未计入。`,
-          )
-        : '',
-      st.items.some((i) => !(i.unit > 0) && !(i.once > 0))
+      narrow()
+        ? ''
+        : missing()
+          ? L(
+              `${missing()} ${missing() === 1 ? 'part has no price and is' : 'parts have no price and are'} left out. `,
+              `有 ${missing()} 个零件没有价格，未计入。`,
+            )
+          : '',
+      !narrow() && st.items.some((i) => !(i.unit > 0) && !(i.once > 0))
         ? L('Bought items without a price are left out. ', '没填价格的外购件未计入。')
         : '',
       vat && !none
@@ -1758,7 +1823,10 @@ function step4() {
         : '',
     ),
   ];
-  const mv = x.moves.slice(0, Math.min(6, fitRows(narrow() ? 185 : 285, tall ? 46 : 40, 'r'))),
+  // A phone shows the two panels one at a time, so both name the parts.
+  const out = outLines(notCounted());
+  if (narrow()) left.push(...outLines(notCounted()));
+  const mv = x.moves.slice(0, Math.min(6, fitRows((narrow() ? 185 : 285) + out.length * 24, tall ? 46 : 40, 'r'))),
     mx = Math.max(...mv.map((m) => m.span), 1e-9),
     W = 100;
   const lo = Math.max(...mv.map((m) => -m.dn), 0),
@@ -1789,6 +1857,7 @@ function step4() {
             )
           : null,
       ),
+      ...out,
       memo.other
         ? h(
             'p',
@@ -2381,6 +2450,16 @@ addEventListener(
   },
   true,
 );
+addEventListener(
+  'kept',
+  (e) => {
+    if (/^q\d/.test(e.target?.dataset?.k) && !touched.has('q')) {
+      touched.add('q');
+      redraw();
+    }
+  },
+  true,
+);
 const stated = new Set(); // order values that the opened project states
 let record = null; // the project record that was opened. Its other content is kept when the page saves.
 const wait = () => [...new Set(st.waiting.map((x) => x.file.split(/[\\/]/).pop()))];
@@ -2472,7 +2551,7 @@ connect({
     };
   },
   async open(R) {
-    const { request, shown } = costFromRecord(R),
+    const { request, shown, guessed, unmade } = costFromRecord(R),
       { state, odd } = costState(request, shown),
       { parts, over: rates, ...o } = state,
       lost = [];
@@ -2484,7 +2563,7 @@ connect({
       ['dest', 'dest'],
       ['mode', 'mode'],
     ])
-      if (o[f]) stated.add(k);
+      if (o[f] && !guessed.includes(ORDER[k][0])) stated.add(k);
     Object.assign(
       st,
       {
@@ -2504,6 +2583,7 @@ connect({
         errors: [],
         waiting: [],
         parts: [],
+        unmade,
         form: null,
         quote: null,
         cur: 0,

@@ -4,7 +4,7 @@ description: Estimates the factory price and delivered cost of custom parts made
 license: MIT, Copyright (c) 2026 Ruan. The STEP reader is Open CASCADE Technology under LGPL 2.1, see LICENSE-opencascade.txt.
 compatibility: Needs Node.js 22 or newer. Works offline.
 metadata:
-  version: "7.0.0"
+  version: "7.1.0"
 ---
 
 # Cost of custom parts from China

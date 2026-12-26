@@ -2,6 +2,8 @@
 // id: [English, Chinese, area, units]
 // area: what a change of this fact reaches. geo shape, mat material, fin finish, coat coat thickness, qty quantity, ship destination and terms, test, pack, elec electronics, date, money, info.
 import { N } from './text.mjs';
+import { same } from './check.mjs';
+import { EU_OTHER } from './cost-rates.mjs';
 const MM = ['mm', 'um', 'in'],
   PC = ['pcs', 'products', 'sets', 'units'];
 const RAW = {
@@ -141,6 +143,7 @@ export const areaOf = (id) => fieldOf(id)?.area || 'unknown';
 const NAMES = {
   usa: 'US',
   'united states': 'US',
+  'united states of america': 'US',
   america: 'US',
   美国: 'US',
   germany: 'DE',
@@ -184,6 +187,159 @@ export const PLACES = {
   DK: '丹麦',
   PL: '波兰',
   IE: '爱尔兰',
+};
+// Every country by its English or Chinese name, also those that no function has prices or times for.
+let lands = null;
+const landMap = () => {
+  if (lands) return lands;
+  lands = new Map();
+  try {
+    for (const l of ['en', 'zh']) {
+      const D = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }),
+        A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      for (const a of A)
+        for (const b of A) {
+          const n = D.of(a + b);
+          if (n) lands.set(n.toLowerCase(), a + b);
+        }
+    }
+  } catch {
+    /* no names on this computer */
+  }
+  return lands;
+};
+// The destinations of plan_schedule, with the names that it reads.
+export const PORTS = [
+  ['US_EAST', 'US East Coast', 'New York', '美东', '美国东岸'],
+  ['US_WEST', 'US West Coast', 'Los Angeles', 'California', '美西', '美国西岸'],
+  ['DE', 'Germany', '德国'],
+  ['NL', 'Netherlands', 'Holland', '荷兰'],
+  ['EU_NORTH', 'EU', 'Europe', 'Northern Europe', 'FR', 'France', 'BE', 'Belgium', '欧洲', '法国', '比利时'],
+  ['GB', 'UK', 'United Kingdom', 'England', 'Britain', '英国'],
+  ['CA_WEST', 'Vancouver', '温哥华'],
+  ['CA_EAST', 'Toronto', 'Montreal', '多伦多', '蒙特利尔'],
+  ['AU', 'Australia', '澳大利亚', '澳洲'],
+];
+export const portOf = (v) => PORTS.find((l) => l.some((n) => same(n) === same(v ?? '')))?.[0] ?? null,
+  isPort = (v) => PORTS.some((l) => l[0] === String(v ?? '').trim());
+// The countries that each destination stands for.
+const LANDS = {
+    US_EAST: ['US'],
+    US_WEST: ['US'],
+    DE: ['DE', 'EU'],
+    NL: ['NL', 'EU'],
+    EU_NORTH: ['EU', 'FR', 'BE', 'DE', 'NL'],
+    GB: ['GB'],
+    CA_WEST: ['CA'],
+    CA_EAST: ['CA'],
+    AU: ['AU'],
+  },
+  landAt = (p) => (LANDS[p] ? (p === 'EU_NORTH' ? 'EU' : LANDS[p][0]) : null);
+// Names that hold the name of another country.
+const PART_OF = {
+  'new mexico': 'US',
+  'new england': 'US',
+  'new jersey': 'US',
+  'jersey city': 'US',
+  'northern ireland': 'GB',
+  新墨西哥: 'US',
+  新英格兰: 'US',
+  马里兰: 'US',
+  'south america': null,
+  'north america': null,
+  'central america': null,
+  'latin america': null,
+  georgia: null,
+};
+let finder = null;
+const makeFinder = () => {
+  if (finder) return finder;
+  const land = new Map(landMap());
+  for (const [k, v] of Object.entries(NAMES)) land.set(k, v);
+  for (const l of PORTS)
+    for (const n of l.slice(1)) if (!/^[A-Z]{2}$/.test(n) && !land.has(n.toLowerCase())) land.set(n.toLowerCase(), landAt(l[0]));
+  for (const [k, v] of Object.entries(PART_OF)) land.set(k, v);
+  const plain = new Map([...land].filter((x) => x[0] !== 'uk').map(([k, v]) => [k.replace(/(?<=\b[a-z])\./g, ''), v])),
+    l = [...plain.keys()].sort((x, y) => y.length - x.length),
+    safe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+    zh = (x) => /[\u3400-\u9fff]/.test(x);
+  return (finder = {
+    plain,
+    re: new RegExp(
+      '(?<!\\p{Script=Latin})(?:' +
+        l
+          .filter((x) => !zh(x))
+          .map(safe)
+          .join('|') +
+        ')(?!\\p{Script=Latin})|' +
+        l.filter(zh).map(safe).join('|'),
+      'giu',
+    ),
+  });
+};
+// Every country in a delivery country, also in a longer text: "USA, Chicago", "Mexico (via USA)", "美国、德国". ports: the coasts that it names.
+// It says only whether the text and a port fit together. No date comes from it.
+export const placeOf = (v) => {
+  const s = String(v ?? '').trim(),
+    port = portOf(s),
+    one = isPort(s) ? landAt(s) : (countryCode(s) ?? landMap().get(s.toLowerCase()) ?? landAt(port));
+  if (one) return { lands: [one], ports: port ? [port] : [] };
+  const { plain, re } = makeFinder(),
+    lands = new Set(),
+    ports = new Set(),
+    rest = s.replace(/(?<=\b[A-Z])\./gi, '').replace(re, (x) => {
+      const k = x.toLowerCase();
+      if (plain.get(k)) lands.add(plain.get(k));
+      if (portOf(k)) ports.add(portOf(k));
+      return ' ';
+    });
+  // Two letters only for these: "San Diego, CA" is not in Canada.
+  for (const [w, c] of [
+    ['US', 'US'],
+    ['UK', 'GB'],
+    ['GB', 'GB'],
+    ['EU', 'EU'],
+  ])
+    if (
+      new RegExp('(?<!\\p{Script=Latin})' + w + '(?!\\p{Script=Latin})', 'u').test(rest) ||
+      new RegExp('(?:^|[,;/()，、；（）])\\s*' + w + '\\s*(?:$|[,;/()，、；（）])|^' + w + '\\s', 'i').test(rest)
+    )
+      lands.add(c);
+  if (lands.size > 1 && [...lands].some((c) => EU_OTHER.includes(c) || ['DE', 'FR', 'NL'].includes(c))) lands.delete('EU');
+  return { lands: [...lands], ports: [...ports] };
+};
+// Countries for which plan_schedule has times.
+const TIMED = ['US', 'CA', 'DE', 'NL', 'FR', 'BE', 'EU', 'GB', 'AU'];
+// What a delivery country says against a port. two: more than one country. far: a country without times. country: another country. coast: another coast. unknown: no country is found in it. null: the two fit together.
+export const against = (v, port) => {
+  const { lands: l, ports } = placeOf(v);
+  return l.length > 1
+    ? 'two'
+    : !l.length
+      ? 'unknown'
+      : !TIMED.includes(l[0])
+        ? 'far'
+        : !LANDS[port]?.includes(l[0])
+          ? 'country'
+          : /^(US|CA)_/.test(port) && ports.length && !ports.includes(port)
+            ? 'coast'
+            : null;
+};
+export const AGAINST = {
+  two: N('It names more than one country.', '里面有不止一个国家。'),
+  far: N('No times are stored for it.', '这里没有存它的时间。'),
+  unknown: N('No country is recognized in it.', '认不出是哪个国家。'),
+};
+// A text that is no destination: the ones that it can mean, for the question.
+export const portsFor = (v) => {
+  const { lands, ports } = placeOf(v);
+  return {
+    several: lands.length > 1,
+    ids: PORTS.map((l) => l[0]).filter((p) =>
+      lands.some((c) => (/^(DE|NL)$/.test(c) ? p === c : LANDS[p].includes(c) && !(c === 'EU' && p !== 'EU_NORTH'))),
+    ),
+    named: ports.length === 1 ? ports[0] : null,
+  };
 };
 export const countryCode = (v) => {
   if (v == null) return null;
