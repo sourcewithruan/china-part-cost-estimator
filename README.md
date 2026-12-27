@@ -1,8 +1,22 @@
 # China part cost estimator
 
-Estimates what custom parts cost to make in China, from STEP and DXF files or from dimensions, and plans delivery dates for small batches. It runs on your own computer: as a command line program, as an MCP server for AI assistants, as a skill, and as three offline web pages.
+Estimates what a custom part costs to make in China and to ship to you, from a STEP or DXF file.
 
-The results are estimates from published prices. They are not quotations.
+The results are estimates, not quotations. Version 7.1.1 is a pre-release with [14 known faults](#known-faults) and smaller ones. [中文](README.zh-CN.md)
+
+<img align="right" width="310" src="docs/cost-page-en.gif" alt="Recording of the cost page. The file enclosure.step is dropped on the page and its drawing appears. Material, finish, quantities, destination and freight are chosen. The page shows $21.50 for one product at 50, delivered, between $14.63 and $32.40, and $4.94 before freight.">
+
+**Example:** a bent aluminum cover, powder coated, 50 pieces. The estimated factory price is **$4.94** each. Delivered by courier to a door in the United States, it is **$21.50** each, with a range of $14.63 to $32.40.
+
+The difference is freight ($12.32), import duty ($3.83) and customs clearance ($0.41). The part is invented for this example, and the freight is the DHL list price without a discount. [Full example](#worked-example)
+
+- **Does my drawing leave my computer?** Not through this program. It and its web pages do not use the network. An AI assistant that you connect to it follows its own rules.
+- **How accurate is it?** Half of the estimates for [44 real prices](#accuracy) were off by a factor of 1.36 or less, and 41 prices were inside the range. Milling and most other processes are only a reference. The tool was tested with public quotations and payment records, not yet with a factory quotation for our own drawings.
+- **Who made it?** [Ruan](https://sourcewithruan.com/?utm_source=github&utm_medium=referral&utm_campaign=part-cost-estimator), which helps people get small batches made in China and is paid for that.
+
+**Try it:** download `china-part-cost-estimator.zip` from the [release page](https://github.com/sourcewithruan/china-part-cost-estimator/releases/tag/v7.1.1), unpack it and open `part-cost-estimate.html` in a browser. Drop your own file or `examples/enclosure/enclosure.step` on the page. The page needs no installation.
+
+<br clear="right">
 
 ## Status
 
@@ -15,6 +29,8 @@ The results are estimates from published prices. They are not quotations.
 | Tested on | Windows 11, Node.js 24 (the command line and the MCP server also with 22), Microsoft Edge. Ubuntu 24.04: only the automatic tests, nobody has looked at the web pages there |
 
 ## Functions
+
+The program estimates costs and plans delivery dates for small batches. It runs on your own computer: as a command line program, as an MCP server for AI assistants, as a skill, and as three offline web pages. The estimates come from published prices.
 
 | Function | Input | Result |
 |---|---|---|
