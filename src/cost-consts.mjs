@@ -135,5 +135,14 @@ export function entry(id) {
     };
   return null;
 }
+// How many of these numbers come from where. own: calculated here from published prices, so there is no public page to link to.
+export const tally = (ids) => {
+  const n = { public: 0, own: 0, partly_guess: 0, guess: 0, constant: 0 };
+  for (const id of ids) {
+    const e = entry(id);
+    n[e.evidence !== 'sourced' ? e.evidence : e.sources.some((s) => s.u) ? 'public' : 'own']++;
+  }
+  return n;
+};
 export const valueOf = (id) => (RATES[id] ? RATES[id][4] : CONSTS[id] ? CONSTS[id][2] : undefined);
 export { READ };

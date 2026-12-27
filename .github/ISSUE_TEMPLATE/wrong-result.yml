@@ -11,7 +11,7 @@ body:
     attributes:
       label: Version
       description: First line of `node ruan.mjs --help`. For a web page, the release it was downloaded from.
-      placeholder: 7.1.0
+      placeholder: 7.1.1
     validations:
       required: true
   - type: dropdown

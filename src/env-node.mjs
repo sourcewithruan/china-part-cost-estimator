@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
+import { fileURLToPath } from 'node:url';
 import { ReadError, newId } from './cost-parts.mjs';
 
 /* global __BUNDLED__ */
@@ -11,6 +12,11 @@ const MEMORY = 2048; // MB of heap for one file, own limit
 const START = typeof __BUNDLED__ === 'undefined' ? new URL('./reader.mjs', import.meta.url) : new URL(import.meta.url);
 let worker = null,
   queue = Promise.resolve();
+// The full path of a file or folder that lies beside this program, or null. A text names only what is really there: a program can be copied alone.
+export const beside = (name) => {
+  const f = path.join(path.dirname(fileURLToPath(import.meta.url)), name);
+  return fs.existsSync(f) ? f : null;
+};
 const drop = () => {
   const w = worker;
   worker = null;

@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Result of read_part_file",
+  "type": "object",
+  "description": "Result of read_part_file.",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "description": "Name and version of this result form: read-result/1."
+    },
+    "status": {
+      "type": "string",
+      "description": "ok or error."
+    },
+    "tool_version": {
+      "type": "string",
+      "description": "Version of the tool."
+    },
+    "data_date": {
+      "type": "string",
+      "description": "Day on which the stored numbers were last read, or the day used as today."
+    },
+    "inputs_used": {
+      "type": "object",
+      "description": "The request as it was understood."
+    },
+    "assumptions": {
+      "type": "array",
+      "description": "Every default that was used because the request did not state it."
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Things to check, with a code."
+    },
+    "not_included": {
+      "type": "array",
+      "description": "What the numbers leave out."
+    },
+    "questions": {
+      "type": "array",
+      "description": "Open questions: to (whom), en, zh, why."
+    },
+    "next_step": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The next useful step, en and zh."
+    },
+    "corrections": {
+      "type": "array",
+      "description": "Words that were changed to a known word: pointer, from, to."
+    },
+    "errors": {
+      "type": "array",
+      "description": "Only with status error. Every fault: code, pointer, got, allowed, did_you_mean, detail."
+    },
+    "omitted": {
+      "type": "object",
+      "description": "Only in short results: what was cut, by field."
+    },
+    "omitted_note": {
+      "type": "string",
+      "description": "How to get the rest."
+    },
+    "page": {
+      "type": "string",
+      "description": "Only on request: one page in plain words."
+    },
+    "record_changes": {
+      "type": "array",
+      "description": "Steps to write into project.json, as RFC 6902 add and replace."
+    },
+    "names_zh": {
+      "type": "object",
+      "description": "Chinese names of the parts in the project record."
+    },
+    "from_project": {
+      "type": "array",
+      "description": "Values that were taken from the project record."
+    },
+    "request_from_project": {
+      "type": "object",
+      "description": "Only with status error: the request that was made from the project record."
+    },
+    "saved": {
+      "type": "string",
+      "description": "Only on the command line with --save: the file that was written."
+    },
+    "answer": {
+      "type": "object",
+      "description": "The answer itself.",
+      "properties": {
+        "parts": {
+          "type": "number",
+          "description": "Different parts in the file."
+        },
+        "can_be_priced": {
+          "type": "number",
+          "description": "Parts that estimate_cost can price."
+        }
+      }
+    },
+    "file": {
+      "type": "string",
+      "description": "File name."
+    },
+    "sha256_prefix": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Start of the checksum of the file."
+    },
+    "parts": {
+      "type": "array",
+      "description": "Each part: process, sizes in mm, bends, holes, volume, how each DXF layer was read (layers), the K factor of a STEP sheet part (k_factor), or the reason why it has no price. null means that the file does not state it."
+    },
+    "notes": {
+      "type": "array",
+      "description": "Remarks that change nothing."
+    }
+  },
+  "required": [
+    "schema",
+    "status",
+    "tool_version"
+  ]
+}

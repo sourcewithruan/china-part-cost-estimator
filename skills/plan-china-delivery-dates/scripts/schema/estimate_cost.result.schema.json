@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Result of estimate_cost",
+  "type": "object",
+  "description": "Result of estimate_cost.",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "description": "Name and version of this result form: cost-result/1."
+    },
+    "status": {
+      "type": "string",
+      "description": "ok or error."
+    },
+    "tool_version": {
+      "type": "string",
+      "description": "Version of the tool."
+    },
+    "data_date": {
+      "type": "string",
+      "description": "Day on which the stored numbers were last read, or the day used as today."
+    },
+    "inputs_used": {
+      "type": "object",
+      "description": "The request as it was understood."
+    },
+    "assumptions": {
+      "type": "array",
+      "description": "Every default that was used because the request did not state it."
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Things to check, with a code."
+    },
+    "not_included": {
+      "type": "array",
+      "description": "What the numbers leave out."
+    },
+    "questions": {
+      "type": "array",
+      "description": "Open questions: to (whom), en, zh, why."
+    },
+    "next_step": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The next useful step, en and zh."
+    },
+    "corrections": {
+      "type": "array",
+      "description": "Words that were changed to a known word: pointer, from, to."
+    },
+    "errors": {
+      "type": "array",
+      "description": "Only with status error. Every fault: code, pointer, got, allowed, did_you_mean, detail."
+    },
+    "omitted": {
+      "type": "object",
+      "description": "Only in short results: what was cut, by field."
+    },
+    "omitted_note": {
+      "type": "string",
+      "description": "How to get the rest."
+    },
+    "page": {
+      "type": "string",
+      "description": "Only on request: one page in plain words."
+    },
+    "record_changes": {
+      "type": "array",
+      "description": "Steps to write into project.json, as RFC 6902 add and replace."
+    },
+    "names_zh": {
+      "type": "object",
+      "description": "Chinese names of the parts in the project record."
+    },
+    "from_project": {
+      "type": "array",
+      "description": "Values that were taken from the project record."
+    },
+    "request_from_project": {
+      "type": "object",
+      "description": "Only with status error: the request that was made from the project record."
+    },
+    "saved": {
+      "type": "string",
+      "description": "Only on the command line with --save: the file that was written."
+    },
+    "answer": {
+      "type": "object",
+      "description": "The answer itself.",
+      "properties": {
+        "quantity": {
+          "type": "number",
+          "description": "Products in the order."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Always USD."
+        },
+        "freight_mode": {
+          "type": "string",
+          "description": "Freight mode of this answer."
+        },
+        "destination": {
+          "type": "string",
+          "description": "Country code."
+        },
+        "seller": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "online_platform or factory. not_stated: the request named none, and both prices stand side by side in online_platform and factory. null: no custom part."
+        },
+        "online_platform": {
+          "type": "object",
+          "description": "Only without a stated seller: the price fields below for an online platform with pooled orders. no_price gives the reason when no published price supports this quantity."
+        },
+        "factory": {
+          "type": "object",
+          "description": "Only without a stated seller: the same fields for a factory that sets up for this order. A print service that quotes each order counts as a factory."
+        },
+        "why_prices_differ": {
+          "type": "object",
+          "description": "Only when the two prices are 1.5 times apart or more: the reason, en and zh."
+        },
+        "process_prices": {
+          "type": "object",
+          "description": "Only when a file part has no stated process and its shape does not settle it: the prices per product as it was priced, and with these parts made another way. Ask which one is right, then state process."
+        },
+        "print_prices": {
+          "type": "object",
+          "description": "Only with printed parts: the two published price levels of print services, used and other. They are far apart, and no value between them is used."
+        },
+        "reference_only": {
+          "type": "boolean",
+          "description": "true: the check against published prices shows a typical error of 1.5 times or more, or no unseen price exists. No better than the estimate of an AI model."
+        },
+        "delivered_per_product": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Delivered cost for one product: value, low, high. Import tax is not in it. null with ex_works."
+        },
+        "delivered_order": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Delivered cost of the whole order. null with ex_works."
+        },
+        "factory_per_product": {
+          "type": "number",
+          "description": "Price of the seller for one product, before freight."
+        },
+        "factory_per_product_low": {
+          "type": "number",
+          "description": "Low end."
+        },
+        "factory_per_product_high": {
+          "type": "number",
+          "description": "High end."
+        },
+        "factory_order": {
+          "type": "number",
+          "description": "Price of the seller for the whole order."
+        },
+        "import_vat_not_included": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Import tax of the whole order, paid in addition. null: not known."
+        },
+        "check_first": {
+          "type": "array",
+          "description": "Codes of the warnings that change the price. Read them before the price is used."
+        },
+        "lines_without_price": {
+          "type": "number",
+          "description": "Parts and bought items without a price. They are in no total."
+        }
+      }
+    },
+    "priced": {
+      "type": "array",
+      "description": "What was priced, one line for each part: process, material, size, finish, and what the tool chose because it was not stated. Tell the user before the price."
+    },
+    "in_freight_quote": {
+      "type": "array",
+      "description": "What the quoted freight price already holds: clearance, duty."
+    },
+    "without_price": {
+      "type": "array",
+      "description": "Parts and items that are in no total: id, name, and what is missing (price, board_price, price_for_size, price_for_material, duty_rate, platform_price, process, process_not_priced). While this list exists, no total is the price of the whole product."
+    },
+    "other_quantities": {
+      "type": "array",
+      "description": "The prices for every other quantity of the request. also_counts names the parts that have a platform price at that quantity and none at the first one: the answer is without them, this price holds them."
+    },
+    "details_for": {
+      "type": "string",
+      "description": "Only without a stated seller: the seller that all details below belong to."
+    },
+    "details_note": {
+      "type": "object",
+      "description": "How to get the details of the other seller, en and zh."
+    },
+    "freight_weight": {
+      "type": "object",
+      "description": "Weight behind the freight: net, gross, volume weight, billed weight, and which of them is billed."
+    },
+    "rates_read_on": {
+      "type": "string",
+      "description": "Day on which the rates were read."
+    },
+    "range": {
+      "type": "object",
+      "description": "How low and high were made, and the two extreme cases."
+    },
+    "lines_order_usd": {
+      "type": "array",
+      "description": "Every cost line of the order: amount, share, formula, rate ids, weakest evidence."
+    },
+    "alternatives": {
+      "type": "array",
+      "description": "The same order with every freight mode."
+    },
+    "top_uncertainties": {
+      "type": "array",
+      "description": "The numbers that move the result most, and how to settle each."
+    },
+    "first_order": {
+      "type": "object",
+      "description": "One-time costs of the first order. unknown lists those without a number."
+    },
+    "savings": {
+      "type": "array",
+      "description": "Single changes that lower the cost, with what to check."
+    },
+    "accuracy": {
+      "type": [
+        "object",
+        "string"
+      ],
+      "description": "Comparison of this method with published prices, by process and quantity. Text in the short result."
+    },
+    "duty": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Import duty by goods and rate."
+    },
+    "chinese_vat": {
+      "type": "string",
+      "description": "How Chinese VAT is treated."
+    },
+    "evidence": {
+      "type": "object",
+      "description": "Number of used rates by evidence."
+    },
+    "parts": {
+      "type": "array",
+      "description": "Each part as it was priced."
+    },
+    "bought_items": {
+      "type": "array",
+      "description": "Each bought item."
+    },
+    "rates_used": {
+      "type": "array",
+      "description": "Every rate of this estimate with source and date."
+    }
+  },
+  "required": [
+    "schema",
+    "status",
+    "tool_version"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "read_part_file",
+  "description": "One STEP or DXF file to measure.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "read-request/1",
+      "type": "string",
+      "maxLength": 40
+    },
+    "file": {
+      "description": "Path of a STEP (.step, .stp) or DXF file.",
+      "type": "string",
+      "maxLength": 1000
+    },
+    "drawing_unit": {
+      "description": "Only for a DXF that states no unit. An error if the file states another unit. Typed sizes are always in mm.",
+      "type": "string",
+      "enum": [
+        "auto",
+        "mm",
+        "inch"
+      ],
+      "default": "auto"
+    },
+    "close_gaps_mm": {
+      "description": "Close gaps in a DXF outline up to this size.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "default": 0
+    },
+    "dxf_layers": {
+      "description": "For a DXF: what a layer holds, by its name in the file, for example {\"FOLD\": \"bend\"}. Left out: read from the name.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "What the lines of this layer are.",
+        "type": "string",
+        "enum": [
+          "cut",
+          "bend",
+          "ignore"
+        ]
+      }
+    },
+    "bend_k_factor": {
+      "description": "For a STEP file of a bent part: K factor used for the flat size. Left out: a table by thickness, 0.38 to 0.5.",
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 0.6
+    },
+    "detail": {
+      "description": "concise: about 4000 characters. detailed: up to 20000.",
+      "type": "string",
+      "enum": [
+        "concise",
+        "detailed"
+      ],
+      "default": "concise"
+    }
+  },
+  "required": [
+    "file"
+  ],
+  "additionalProperties": false
+}

@@ -41,7 +41,7 @@ npm test
 |---|---|
 | `npm run build` | `ruan.mjs`, `ruan-mcp.mjs` and the three web pages at the top of the repository. Not committed |
 | `npm run package` | `schema/`, `examples/` and `skills/`. Committed, except the skill ZIPs |
-| `npm test` | All 35 test files, one after another, 5 to 10 minutes. One more test of the maintainers needs private part files and is not in this repository |
+| `npm test` | All 36 test files, one after another, 5 to 10 minutes. One more test of the maintainers needs private part files and is not in this repository |
 | `npm run format` | Formats `src/` with Prettier |
 | `node known-faults/check.mjs` | Runs the known faults and compares each result with the correct one. Fails only when a corrected fault is back |
 

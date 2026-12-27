@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "list_assumptions",
+  "description": "The stored rates or durations with range, source and evidence.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "assumptions-request/1",
+      "type": "string",
+      "maxLength": 40
+    },
+    "tool": {
+      "description": "Which numbers.",
+      "type": "string",
+      "enum": [
+        "cost",
+        "schedule"
+      ]
+    },
+    "evidence": {
+      "description": "Only numbers with this kind of evidence.",
+      "type": "string",
+      "enum": [
+        "any",
+        "sourced",
+        "partly_guess",
+        "guess",
+        "constant"
+      ],
+      "default": "any"
+    },
+    "group": {
+      "description": "Only one group.",
+      "type": "string",
+      "enum": [
+        "sheet",
+        "mat",
+        "cnc",
+        "fin",
+        "online",
+        "print",
+        "fee",
+        "ship",
+        "duty",
+        "once",
+        "constant",
+        "prep",
+        "proto",
+        "make",
+        "rule",
+        "days_ship",
+        "cny"
+      ]
+    },
+    "ids": {
+      "description": "Only these ids.",
+      "type": "array",
+      "items": {
+        "description": "id",
+        "type": "string",
+        "maxLength": 40
+      },
+      "maxItems": 60
+    },
+    "detail": {
+      "description": "concise: up to 4000 characters. detailed: up to 20000.",
+      "type": "string",
+      "enum": [
+        "concise",
+        "detailed"
+      ],
+      "default": "concise"
+    }
+  },
+  "required": [
+    "tool"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,3925 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "project.json",
+  "description": "The project record. The three web pages, estimate_cost and plan_schedule read it, so product, quantity and destination are written once.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "project/1",
+      "type": "string",
+      "maxLength": 40
+    },
+    "schema_version": {
+      "description": "1.0",
+      "type": "string",
+      "maxLength": 20
+    },
+    "project": {
+      "description": "Name and revisions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Project id.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "title_en": {
+          "description": "Name in English.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "title_zh": {
+          "description": "Name in Chinese.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "created": {
+          "description": "Day of creation.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "updated": {
+          "description": "Day of the last change.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "supplier": {
+          "description": "The supplier that the buyer chose, as {\"party\": party id, \"src\": id of the message of the buyer, \"words\": exact words, \"reason\": one sentence}. Not needed while the record names only one supplier."
+        },
+        "report_currency": {
+          "description": "Currency of the results.",
+          "type": "string",
+          "maxLength": 3,
+          "default": "USD"
+        },
+        "current_rev": {
+          "description": "Released revision in force. 0: nothing released.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999,
+          "default": 0
+        },
+        "releases": {
+          "description": "Released revisions.",
+          "type": "array",
+          "items": {
+            "description": "A released revision.",
+            "type": "object",
+            "properties": {
+              "rev": {
+                "description": "Revision.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "date": {
+                "description": "Day.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "sha256": {
+                "description": "Checksum of the lines.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64
+              },
+              "released_by": {
+                "description": "Party id.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "src": {
+                "description": "Source id of the confirmation.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "words": {
+                "description": "Exact words of the confirmation.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 4000
+              },
+              "reason": {
+                "description": "Why these words confirm it.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 1000
+              },
+              "reminders": {
+                "description": "Reminders of the word lists that stood when it was stored."
+              },
+              "differs": {
+                "description": "Every line that differs from the revision before, with old and new value and the words for it."
+              },
+              "note": {
+                "description": "Note.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 1000
+              },
+              "lines": {
+                "description": "The line values of this revision, by line id."
+              },
+              "setup": {
+                "description": "The parts of this revision: kind, process, pieces per product and files."
+              }
+            },
+            "required": [
+              "rev"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 500,
+          "default": []
+        }
+      },
+      "additionalProperties": true
+    },
+    "sources": {
+      "description": "Messages, files, pages, measurements.",
+      "type": "array",
+      "items": {
+        "description": "Where facts come from.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "kind": {
+            "description": "Kind of source. Only a buyer_message can settle a line.",
+            "type": "string",
+            "enum": [
+              "buyer_message",
+              "supplier_message",
+              "agent_message",
+              "file",
+              "web_page",
+              "measurement",
+              "calculation"
+            ]
+          },
+          "party": {
+            "description": "Party id.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "channel": {
+            "description": "Email, WeChat, call ...",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "received": {
+            "description": "Day it was received.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "page_date": {
+            "description": "Date of the page.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "valid_to": {
+            "description": "Last day it holds.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "read": {
+            "description": "Day it was read.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "url_or_path": {
+            "description": "Address or path.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "sha256": {
+            "description": "Checksum.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "lang": {
+            "description": "Language.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20
+          },
+          "text": {
+            "description": "Full text of the message, unchanged.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40000
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000,
+      "default": []
+    },
+    "parties": {
+      "description": "Everyone involved.",
+      "type": "array",
+      "items": {
+        "description": "A person or company.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "role": {
+            "description": "Role.",
+            "type": "string",
+            "enum": [
+              "buyer",
+              "agent",
+              "supplier",
+              "inspector",
+              "broker",
+              "carrier",
+              "importer",
+              "ai"
+            ]
+          },
+          "name": {
+            "description": "Name.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "legal_name_zh": {
+            "description": "Registered Chinese name.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "company_code_18": {
+            "description": "Unified social credit code.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 30
+          },
+          "makes": {
+            "description": "Part ids this supplier makes.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "closures": {
+            "description": "Closing dates stated by the supplier.",
+            "type": "array",
+            "items": {
+              "description": "Closing dates.",
+              "type": "object",
+              "properties": {
+                "from": {
+                  "description": "First closed day.",
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "to": {
+                  "description": "Last closed day.",
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "src": {
+                  "description": "Source id.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "additionalProperties": true
+            },
+            "maxItems": 20,
+            "default": []
+          }
+        },
+        "required": [
+          "id",
+          "role"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 200,
+      "default": []
+    },
+    "files": {
+      "description": "Files.",
+      "type": "array",
+      "items": {
+        "description": "A file.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "name": {
+            "description": "File name or path.",
+            "type": "string",
+            "maxLength": 1000
+          },
+          "rev": {
+            "description": "Revision of the file.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "sha256": {
+            "description": "Checksum.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "role": {
+            "description": "geometry, drawing, board, parts_list, placement, firmware, photo.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "part": {
+            "description": "Part id.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 500,
+      "default": []
+    },
+    "parts": {
+      "description": "Parts.",
+      "type": "array",
+      "items": {
+        "description": "A part of the product.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "name_en": {
+            "description": "Name in English.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "name_zh": {
+            "description": "Name in Chinese.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "kind": {
+            "description": "make: made to a drawing. buy: bought. buyer_supplied: sent by the buyer.",
+            "type": "string",
+            "enum": [
+              "make",
+              "buy",
+              "buyer_supplied"
+            ],
+            "default": "make"
+          },
+          "process": {
+            "description": "How it is made. null: not known.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "sheet",
+              "mill",
+              "turn",
+              "print",
+              "mold",
+              "cast",
+              "laser_flat",
+              "pcba",
+              "cable",
+              "fastener",
+              "packaging",
+              "other",
+              null
+            ]
+          },
+          "per_set": {
+            "description": "Pieces in one product. Default: 1.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 1
+          },
+          "files": {
+            "description": "File ids.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "cost": {
+            "description": "Extra fields for estimate_cost, for example {\"volume_percent\": 45, \"holes\": 4}."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 200,
+      "default": []
+    },
+    "lines": {
+      "description": "The specification.",
+      "type": "array",
+      "items": {
+        "description": "One line of the specification. One line holds one fact that can be checked.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "part": {
+            "description": "Part id, null for the whole product.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "between": {
+            "description": "Two part ids, for a fact about how they fit.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "description": "Part id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 2
+          },
+          "field": {
+            "description": "What the line states, for example thickness. Known names: purpose, environment, markets, quantity_prototype, quantity_batch, quantity_later, scope, overall_size, delivery_country, delivery_city, postal_code, trade_term, freight_mode, needed_by, start_date, prototype_rounds, budget, budget_includes, process, material, temper, thickness, thickness_range, bend_angles, finish, color, gloss, coat_thickness, masked_area, visible_faces, limits_apply, general_tolerance, critical_dimension, roughness, thread, insert, hole, weight, slot_clearance, print_technology, texture, tool_owner, tool_file_owner, cavities, screw_type, screw_length, screw_count, cable_total_length, cable_exposed_length, connector_type, contact_side, pin_order, part_number, maker, substitution, board_files, parts_list, placement_file, board_thickness, firmware, radio, battery, power, light, assembly_scope, assembly_method, test, fit_test, packaging_box, inner_protection, label, lead_time, lead_time_starts_on, payment_steps, failure_remedy, responsible_party, set_fit_payer, mating_feature, clearance.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "label_en": {
+            "description": "Own wording in English.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "label_zh": {
+            "description": "Own wording in Chinese.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "value": {
+            "description": "A fact with its unit, status, source and exact words.",
+            "type": "object",
+            "properties": {
+              "v": {
+                "description": "The value: a number, a text, or null when it is unknown."
+              },
+              "v_zh": {
+                "description": "The same value in Chinese, for a text value.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 2000
+              },
+              "unit": {
+                "description": "Unit: mm, um, kg, pcs, C, days ...",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 30
+              },
+              "low": {
+                "description": "Lower limit.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "high": {
+                "description": "Upper limit.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "status": {
+                "description": "settled: confirmed by a person. said: someone stated it. open: not known. on_hold: left for later on purpose.",
+                "type": "string",
+                "enum": [
+                  "settled",
+                  "said",
+                  "open",
+                  "on_hold"
+                ]
+              },
+              "basis": {
+                "description": "stated: somebody wrote or said it. measured, calculated, default (a usual value), guess.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "stated",
+                  "measured",
+                  "calculated",
+                  "default",
+                  "guess",
+                  null
+                ]
+              },
+              "src": {
+                "description": "Ids of the sources.",
+                "type": "array",
+                "items": {
+                  "description": "id",
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "maxItems": 500,
+                "default": []
+              },
+              "quote": {
+                "description": "The exact words of the source.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 4000
+              },
+              "by": {
+                "description": "Id of the party that said it.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "date": {
+                "description": "Day it was said.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "valid_from": {
+                "description": "First day it holds.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "revisit_on": {
+                "description": "For on_hold: the day to look at it again.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "since_rev": {
+                "description": "Revision since which it holds.",
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 9999
+              },
+              "via_change": {
+                "description": "Id of the approved change that set the value.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "settled_by": {
+                "description": "Id of the buyer message that confirmed the whole revision with this value.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "share_ok": {
+                "description": "Only for an amount of money: the words of the buyer that allow a supplier to see this line, as {\"src\": id of the message, \"words\": exact words, \"reason\": one sentence}. Without it the line stays out of every text for a supplier."
+              },
+              "private": {
+                "description": "true: never sent to a supplier.",
+                "type": "boolean",
+                "default": false
+              },
+              "note": {
+                "description": "Note, for on_hold the reason.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 2000
+              }
+            },
+            "additionalProperties": true
+          },
+          "critical": {
+            "description": "true: must be settled before an order and measured.",
+            "type": "boolean",
+            "default": false
+          },
+          "applies": {
+            "description": "Limits hold before or after the finish.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "before_finish",
+              "after_finish",
+              "na",
+              null
+            ]
+          },
+          "needed_for": {
+            "description": "request, order, batch, ship.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "depends_on": {
+            "description": "Lines from which this one follows.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "check": {
+            "description": "How it is checked.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "type": {
+                "description": "variable: measured. attribute: yes or no.",
+                "type": "string",
+                "enum": [
+                  "variable",
+                  "attribute"
+                ],
+                "default": "variable"
+              },
+              "method": {
+                "description": "How it is checked.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "tool": {
+                "description": "Tool.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 120
+              },
+              "uncertainty_k2": {
+                "description": "Measuring uncertainty with k = 2.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "count": {
+                "description": "all, or a number of pieces."
+              }
+            },
+            "additionalProperties": true
+          },
+          "fit": {
+            "description": "A sum of the older versions. It is kept and not checked. {\"kind\": \"screw\", \"screw\": \"L9\", \"stack\": [\"L2\"], \"engagement_min\": 4}"
+          },
+          "removed_in_rev": {
+            "description": "Revision that removed the line.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "history": {
+            "description": "Earlier values.",
+            "type": "array",
+            "items": {
+              "description": "Earlier value"
+            },
+            "maxItems": 500,
+            "default": []
+          }
+        },
+        "required": [
+          "id",
+          "field"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 600,
+      "default": []
+    },
+    "decisions": {
+      "description": "The decision map.",
+      "type": "array",
+      "items": {
+        "description": "A question with its answer.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "group": {
+            "description": "Group.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "question": {
+            "description": "Question.",
+            "type": "string",
+            "maxLength": 2000
+          },
+          "answer": {
+            "description": "Answer.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "status": {
+            "description": "Status.",
+            "type": "string",
+            "enum": [
+              "settled",
+              "said",
+              "open",
+              "on_hold"
+            ],
+            "default": "open"
+          },
+          "recorded_in": {
+            "description": "Where the decision is written.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "decided_on": {
+            "description": "Day.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "line_ids": {
+            "description": "Lines this question settles.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "ask": {
+            "description": "Who must answer: buyer, supplier, self.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "discussion": {
+            "description": "Ideas and arguments.",
+            "type": "array",
+            "items": {
+              "description": "Idea, point for, point against or question."
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "history": {
+            "description": "Earlier answers.",
+            "type": "array",
+            "items": {
+              "description": "Earlier answer"
+            },
+            "maxItems": 500,
+            "default": []
+          }
+        },
+        "required": [
+          "id",
+          "question"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000,
+      "default": []
+    },
+    "requests": {
+      "description": "Requests to suppliers.",
+      "type": "array",
+      "items": {
+        "description": "A request that was written.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "rev": {
+            "description": "Revision.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "party": {
+            "description": "Supplier.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "lines": {
+            "description": "Line ids.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "sha256": {
+            "description": "Checksum of the text.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "files": {
+            "description": "File ids.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "written": {
+            "description": "Day it was written.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "sent": {
+            "description": "Day it was sent.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 200,
+      "default": []
+    },
+    "replies": {
+      "description": "Replies.",
+      "type": "array",
+      "items": {
+        "description": "A reply, marked line by line.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "request_id": {
+            "description": "Request id.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "supplier_alias": {
+            "description": "Supplier.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "src": {
+            "description": "Source id of the text.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "rev": {
+            "description": "Revision that was answered.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "event_type": {
+            "description": "Kind of event.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "source_format": {
+            "description": "Form of the text.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "occurred_at": {
+            "description": "Day of the reply.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "evidence_ref_sha256": {
+            "description": "Checksum of the text.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "package_sha256": {
+            "description": "Checksum of the request.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "marks": {
+            "description": "Marks.",
+            "type": "array",
+            "items": {
+              "description": "mark"
+            },
+            "maxItems": 600,
+            "default": []
+          },
+          "counts": {
+            "description": "Number of each mark."
+          },
+          "conflicts": {
+            "description": "Contradictions.",
+            "type": "array",
+            "items": {
+              "description": "Words that do not fit the mark, with the answer that was given."
+            },
+            "maxItems": 600,
+            "default": []
+          },
+          "price": {
+            "description": "Price with its exact words."
+          },
+          "payment_stop": {
+            "description": "Payment stop.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "stop": {
+                "description": "A note of the older versions. It is kept and no function reads it.",
+                "type": "boolean",
+                "default": true
+              },
+              "words": {
+                "description": "Words about payment.",
+                "type": "array",
+                "items": {
+                  "description": "Words"
+                },
+                "maxItems": 100,
+                "default": []
+              },
+              "check": {
+                "description": "The check that ends the stop: called, number_from, day, matches, and the message of the buyer that reports it."
+              },
+              "no_account": {
+                "description": "Reason why the words name no account at all."
+              },
+              "cleared_by": {
+                "description": "Of an older record. It no longer ends a stop.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 500,
+      "default": []
+    },
+    "quotes": {
+      "description": "Quotations.",
+      "type": "array",
+      "items": {
+        "description": "A quotation.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id of the quotation, for example \"A\".",
+            "type": "string",
+            "maxLength": 60
+          },
+          "supplier": {
+            "description": "Supplier.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "reply_id": {
+            "description": "Reply in the record from which price, term and lead time are taken.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "rev": {
+            "description": "Revision that was quoted. null: not stated.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "quantity": {
+            "description": "Quantity that was quoted. Left out: the quantity of the comparison.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "unit_price": {
+            "description": "Price per product.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "price_per": {
+            "description": "set: the price is for one complete product. piece: for one part. unstated: the words do not say.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "set",
+              "piece",
+              "unstated",
+              null
+            ]
+          },
+          "lot_price": {
+            "description": "Price for the whole quantity, when no unit price was given.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "currency": {
+            "description": "Currency, for example USD or CNY.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 20
+          },
+          "vat_included": {
+            "description": "13% Chinese VAT in the price. null: not stated.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "trade_term": {
+            "description": "Trade term with place, for example \"FOB Shenzhen\".",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "cost_lines": {
+            "description": "What the supplier says about each kind of cost. Left out ones follow from the trade term or are unknown.",
+            "type": "array",
+            "items": {
+              "description": "One cost line.",
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "Kind of cost.",
+                  "type": "string",
+                  "enum": [
+                    "parts",
+                    "tooling_setup",
+                    "finish",
+                    "assembly",
+                    "test",
+                    "packing",
+                    "inspection",
+                    "inland_origin",
+                    "export_clearance",
+                    "main_freight",
+                    "insurance",
+                    "import_entry",
+                    "duty",
+                    "import_tax",
+                    "last_mile",
+                    "service_fee",
+                    "payment_fee"
+                  ]
+                },
+                "state": {
+                  "description": "amount: an extra sum. included: in the price. excluded: the buyer pays it elsewhere. unknown: not stated. not_applicable: the product does not need it.",
+                  "type": "string",
+                  "enum": [
+                    "amount",
+                    "included",
+                    "excluded",
+                    "unknown",
+                    "not_applicable"
+                  ]
+                },
+                "amount": {
+                  "description": "Sum, in the currency of the quotation.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "per": {
+                  "description": "Per order or per product.",
+                  "type": "string",
+                  "enum": [
+                    "order",
+                    "unit"
+                  ],
+                  "default": "order"
+                },
+                "quote": {
+                  "description": "Exact words.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "code",
+                "state"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40,
+            "default": []
+          },
+          "importer": {
+            "description": "For DDP: the importer that the supplier named.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "freight_mode": {
+            "description": "Freight mode in the quotation.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "courier",
+              "air_freight",
+              "sea_lcl",
+              "sea_fcl",
+              "rail",
+              null
+            ]
+          },
+          "material": {
+            "description": "Material in the quotation.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "lead_time": {
+            "description": "Lead time.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "days": {
+                "description": "Days.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 400
+              },
+              "basis": {
+                "description": "Kind of days.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "calendar_days",
+                  "business_days",
+                  null
+                ]
+              },
+              "starts_on": {
+                "description": "Event from which the days run.",
+                "type": "string",
+                "enum": [
+                  "order_confirmation",
+                  "payment",
+                  "design_approval",
+                  "parts_received",
+                  "unstated"
+                ],
+                "default": "unstated"
+              }
+            },
+            "additionalProperties": false
+          },
+          "valid_until": {
+            "description": "Last valid day.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "minimum_order": {
+            "description": "Minimum order.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "payment": {
+            "description": "Payment steps.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "supersedes": {
+            "description": "Id of an older quotation that this one replaces.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "quality_clause_accepted": {
+            "description": "Did the supplier accept repair or refund for faulty parts? null: not stated.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "nothing_added": {
+            "description": "true: the supplier confirmed in writing that this price without VAT is what is paid, and that no tax is added on payment. null: not stated.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "quote": {
+            "description": "Exact words of the quotation.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "words_reason": {
+            "description": "One sentence of reason, when a number in the exact words belongs to no field: what it means. The buyer reads it.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 600
+          },
+          "parts": {
+            "description": "Part ids in this quotation. Empty: the whole product.",
+            "type": "array",
+            "items": {
+              "description": "id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "recorded_on": {
+            "description": "Day.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 200,
+      "default": []
+    },
+    "inspections": {
+      "description": "Inspections.",
+      "type": "array",
+      "items": {
+        "description": "An inspection.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "kind": {
+            "description": "What was inspected.",
+            "type": "string",
+            "enum": [
+              "prototype",
+              "first_unit",
+              "batch",
+              "arrival"
+            ],
+            "default": "prototype"
+          },
+          "date": {
+            "description": "Day of the inspection.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "rev": {
+            "description": "Revision.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "made_by_batch_method": {
+            "description": "Was it made in the way the batch will be made?",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "guard_factor": {
+            "description": "Share of the measuring uncertainty that was kept away from the limits.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0.82,
+            "maximum": 1
+          },
+          "readings": {
+            "description": "Readings.",
+            "type": "array",
+            "items": {
+              "description": "One reading.",
+              "type": "object",
+              "properties": {
+                "line_id": {
+                  "description": "Line id.",
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "serial": {
+                  "description": "Serial number of the piece.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "reading": {
+                  "description": "Measured value. null: not measured.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "result_text": {
+                  "description": "For a yes or no check.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "pass",
+                    "fail",
+                    null
+                  ]
+                },
+                "unit": {
+                  "description": "Unit of the reading.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 30
+                },
+                "uncertainty_k2": {
+                  "description": "Measuring uncertainty with k = 2, in the same unit.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "tool": {
+                  "description": "Measuring tool.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 120
+                },
+                "photo": {
+                  "description": "Photo file.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 500
+                },
+                "witness": {
+                  "description": "Named person who saw it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 120
+                },
+                "made_to_rev": {
+                  "description": "Revision to which this piece was made.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "at": {
+                  "description": "Day of the reading.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "line_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2000,
+            "default": []
+          },
+          "results": {
+            "description": "PASS, HOLD or FAIL for each reading.",
+            "type": "array",
+            "items": {
+              "description": "Result"
+            },
+            "maxItems": 2000,
+            "default": []
+          },
+          "decision": {
+            "description": "Decision.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "value": {
+                "description": "Decision of a person.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "accept",
+                  "accept_with_deviation",
+                  "reject",
+                  null
+                ]
+              },
+              "by": {
+                "description": "Party id.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "date": {
+                "description": "Day.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "src": {
+                "description": "Source id of the exact words.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "deviations": {
+                "description": "Line ids.",
+                "type": "array",
+                "items": {
+                  "description": "id",
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "maxItems": 500,
+                "default": []
+              },
+              "words": {
+                "description": "Exact words.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 4000
+              },
+              "reason": {
+                "description": "Why these words mean it.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 1000
+              },
+              "reminders": {
+                "description": "Reminders of the word lists that stood when it was stored."
+              },
+              "carried_from": {
+                "description": "Earlier inspection of the same revision from which the decision was taken over.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 200,
+      "default": []
+    },
+    "changes": {
+      "description": "Change log.",
+      "type": "array",
+      "items": {
+        "description": "A change.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id, unique in its list. It is never used again for something else.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "proposed_on": {
+            "description": "Day of the proposal.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "reason": {
+            "description": "Why.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "asked_by": {
+            "description": "Party id.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "src": {
+            "description": "Source id of the wish.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "quote": {
+            "description": "Exact words of the wish.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "effect": {
+            "description": "What it makes outdated."
+          },
+          "effective_from": {
+            "description": "First day it holds.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "buyer_ok": {
+            "description": "Source id and day of the yes."
+          },
+          "refused_by": {
+            "description": "Source id and day of the no."
+          },
+          "supplier_received": {
+            "description": "Suppliers that received it."
+          },
+          "supplier_ok": {
+            "description": "Suppliers that accepted it."
+          },
+          "supplier_no": {
+            "description": "Suppliers that refuse it."
+          },
+          "split_from": {
+            "description": "Id of the change from which these lines were split off.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "from_rev": {
+            "description": "From.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "to_rev": {
+            "description": "To.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "lines": {
+            "description": "Changed lines: line_id, old, new, and under ok the words, meaning and reason of the decision.",
+            "type": "array",
+            "items": {
+              "description": "line"
+            },
+            "maxItems": 600,
+            "default": []
+          },
+          "state": {
+            "description": "State.",
+            "type": "string",
+            "enum": [
+              "proposed",
+              "approved",
+              "refused",
+              "in_force"
+            ],
+            "default": "proposed"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 500,
+      "default": []
+    },
+    "schedule": {
+      "description": "Schedule.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "start_date": {
+          "description": "First day of work.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "already_done": {
+          "description": "nothing, drawings, supplier_chosen, prototype_approved or mold_approved.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "risks_taken": {
+          "description": "Shortcuts of plan_schedule.",
+          "type": "array",
+          "items": {
+            "description": "id",
+            "type": "string",
+            "maxLength": 60
+          },
+          "maxItems": 500,
+          "default": []
+        },
+        "destination": {
+          "description": "Destination of plan_schedule, for example US_WEST. It is used while it agrees with the line delivery_country.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "freight_mode": {
+          "description": "Freight of plan_schedule while the line freight_mode is open.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "needed_by": {
+          "description": "A date to calculate with while the line needed_by is open."
+        },
+        "quantity": {
+          "description": "A quantity to calculate with while the line quantity_batch is open."
+        },
+        "prototype_rounds": {
+          "description": "While the line prototype_rounds is open."
+        },
+        "not_chosen": {
+          "description": "Names of needed_by, quantity, destination, freight_mode and prototype_rounds that hold a default of the page. Nobody chose them."
+        },
+        "product": {
+          "description": "What the product consists of, as in plan_schedule. It adds to what the parts say."
+        },
+        "pieces_per_product": {
+          "description": "As in plan_schedule."
+        },
+        "duration_overrides": {
+          "description": "Own durations, as in plan_schedule."
+        },
+        "order_style": {
+          "description": "As in plan_schedule."
+        },
+        "extra_steps": {
+          "description": "As in plan_schedule."
+        },
+        "setbacks": {
+          "description": "As in plan_schedule."
+        },
+        "customs_check": {
+          "description": "As in plan_schedule."
+        },
+        "view": {
+          "description": "How the page shows the plan."
+        },
+        "last_plan": {
+          "description": "Last result of plan_schedule. Written by the tool.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "at": {
+              "description": "Day of the calculation.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "rev": {
+              "description": "Revision.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "start_date": {
+              "description": "First day of work.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "needed_by": {
+              "description": "Needed date.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "arrival": {
+              "description": "Arrival with typical times.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "arrival_with_reserve": {
+              "description": "Arrival with the reserve.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "feasible": {
+              "description": "true, false or only_without_margin."
+            }
+          },
+          "additionalProperties": true
+        },
+        "tasks": {
+          "description": "Reported dates.",
+          "type": "array",
+          "items": {
+            "description": "A step of plan_schedule with reported dates.",
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Id, unique in its list. It is never used again for something else.",
+                "type": "string",
+                "maxLength": 60
+              },
+              "party": {
+                "description": "Party id.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "promised": {
+                "description": "Promise of the supplier.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "date": {
+                    "description": "Day.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "src": {
+                    "description": "Source.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 300
+                  }
+                },
+                "additionalProperties": true
+              },
+              "actual_finish": {
+                "description": "Day it was finished.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "last_update": {
+                "description": "Day of the last news.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 200,
+          "default": []
+        }
+      },
+      "additionalProperties": true
+    },
+    "shipments": {
+      "description": "Shipments, one entry for each: a part delivery and free replacements are entries of their own.",
+      "type": "array",
+      "items": {
+        "description": "Facts about one shipment.",
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "description": "Id of the shipment: SH1, SH2 ... Every part delivery and every replacement delivery has its own.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "sent_on": {
+            "description": "Day on which it left.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "mode": {
+            "description": "How the goods travel.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "courier",
+              "air_freight",
+              "sea_lcl",
+              "sea_fcl",
+              "rail",
+              null
+            ]
+          },
+          "destination_country": {
+            "description": "Country code: US, DE, NL ... Left out: taken from the line delivery_country.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          },
+          "term": {
+            "description": "Trade term with its place, for example \"DAP Rotterdam\".",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 120
+          },
+          "loading_date": {
+            "description": "Planned day of loading or pickup.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "arrival_date": {
+            "description": "Day of arrival.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "price": {
+            "description": "The price that is really paid.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "unit_price": {
+                "description": "Price paid per product.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Currency of the price, for example USD or CNY.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 3
+              },
+              "quantity": {
+                "description": "Products in this shipment.",
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "src": {
+                "description": "Source id: the invoice, order or message with the price.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "free_of_charge": {
+                "description": "true: nothing is paid for these goods, for example replacements. Leave unit_price out, and state in declared_value what the goods are worth.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "why_lower": {
+                "description": "Only when the price is lower than the record stated before: one sentence that says why this lower price is really what is paid. The buyer reads it next to the exact words.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 600
+              },
+              "before": {
+                "description": "The higher price that the record stated before. A note of the older versions.",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "unit_price": {
+                    "description": "Price.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "currency": {
+                    "description": "Currency.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 3
+                  },
+                  "from": {
+                    "description": "Where it stood.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": true
+          },
+          "declared_value": {
+            "description": "Value that shall stand on the invoice. Left out: the price paid. Goods free of charge: what they are worth, in price.currency.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "charges": {
+            "description": "All charges besides the unit price: tooling, packing, freight, insurance, commission. An empty list states that there are none. A setup fee that another shipment of the record declares is not repeated.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "description": "A charge on the goods.",
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "Kind of cost.",
+                  "type": "string",
+                  "enum": [
+                    "parts",
+                    "tooling_setup",
+                    "finish",
+                    "assembly",
+                    "test",
+                    "packing",
+                    "inspection",
+                    "inland_origin",
+                    "export_clearance",
+                    "main_freight",
+                    "insurance",
+                    "import_entry",
+                    "duty",
+                    "import_tax",
+                    "last_mile",
+                    "service_fee",
+                    "payment_fee"
+                  ]
+                },
+                "amount": {
+                  "description": "Amount, in the currency of the price.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "in_price": {
+                  "description": "true: already in the unit price.",
+                  "type": "boolean",
+                  "default": false
+                },
+                "reason": {
+                  "description": "One sentence, when a setup fee that a quotation states is not paid, or is charged a second time: why. The buyer reads it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": true
+            },
+            "maxItems": 60
+          },
+          "packages": {
+            "description": "Packages as measured.",
+            "type": "array",
+            "items": {
+              "description": "A package.",
+              "type": "object",
+              "properties": {
+                "id": {
+                  "description": "Number on the package.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "count": {
+                  "description": "Number of equal packages.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000,
+                  "default": 1
+                },
+                "length_mm": {
+                  "description": "Outer length.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 20000
+                },
+                "width_mm": {
+                  "description": "Outer width.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 20000
+                },
+                "height_mm": {
+                  "description": "Outer height.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 20000
+                },
+                "gross_kg": {
+                  "description": "Gross weight of one package.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 30000
+                },
+                "net_kg": {
+                  "description": "Net weight of one package.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "maximum": 30000
+                },
+                "contents": {
+                  "description": "Content of one package.",
+                  "type": "array",
+                  "items": {
+                    "description": "Content.",
+                    "type": "object",
+                    "properties": {
+                      "item": {
+                        "description": "Part id, or \"product\".",
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "quantity": {
+                        "description": "Pieces in one package.",
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "item",
+                      "quantity"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "maxItems": 200,
+                  "default": []
+                }
+              },
+              "additionalProperties": true
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "importer": {
+            "description": "Who is legally responsible for the import.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "legal_name": {
+                "description": "Registered name.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 200
+              },
+              "country": {
+                "description": "Country.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "number_on_file": {
+                "description": "true: the broker holds the importer number (EIN, EORI ...). The number itself is not stored here.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "src": {
+                "description": "Source id: message in which the importer agreed.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "words": {
+                "description": "The sentence of that message in which the company agrees to be the importer.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 1000
+              },
+              "reason": {
+                "description": "One sentence why these words mean it. Needed when they name neither the company nor the import, or hold a no, a condition or a question.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 1000
+              }
+            },
+            "additionalProperties": true
+          },
+          "broker": {
+            "description": "Customs broker or courier.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "tariff_lines": {
+            "description": "Goods by tariff code.",
+            "type": "array",
+            "items": {
+              "description": "One line of the customs entry.",
+              "type": "object",
+              "properties": {
+                "part": {
+                  "description": "Part id, or null for the product.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "code": {
+                  "description": "Tariff code.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 20
+                },
+                "chosen_by": {
+                  "description": "Party id of the person or broker who chose the code. An AI may not choose it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "src": {
+                  "description": "Source id.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "description": {
+                  "description": "What it is, of which material, for which use. \"Parts\" or \"sample\" is not enough.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 500
+                },
+                "quantity": {
+                  "description": "Quantity.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "value": {
+                  "description": "Value.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "origin": {
+                  "description": "Country of origin.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                }
+              },
+              "additionalProperties": true
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "metals": {
+            "description": "Metal facts for the US.",
+            "type": "array",
+            "items": {
+              "description": "Metal in a part.",
+              "type": "object",
+              "properties": {
+                "part": {
+                  "description": "Part id.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "metal": {
+                  "description": "Metal.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "steel",
+                    "aluminum",
+                    "copper",
+                    null
+                  ]
+                },
+                "kg_per_piece": {
+                  "description": "Metal weight of one piece.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "melt_pour_country": {
+                  "description": "Steel: country of melt and pour.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "smelt_country": {
+                  "description": "Aluminum: country of primary smelting.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "cast_country": {
+                  "description": "Aluminum: country of the last casting.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                },
+                "src": {
+                  "description": "Source id.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                }
+              },
+              "additionalProperties": true
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "origin_mark": {
+            "description": "Origin mark.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "on_product": {
+                "description": "Where and how \"Made in China\" stands on the product or its container.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 300
+              },
+              "src": {
+                "description": "Source id.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": true
+          },
+          "buyer_supplied": {
+            "description": "Empty list: nothing was supplied.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "description": "Tool, part or design that the buyer gave to the factory free or at a lower price.",
+              "type": "object",
+              "properties": {
+                "description": {
+                  "description": "What was supplied.",
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "value": {
+                  "description": "Value.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "description"
+              ],
+              "additionalProperties": true
+            },
+            "maxItems": 50
+          },
+          "battery": {
+            "description": "\"none\", or the type with watt-hours and UN 38.3 report.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "radio": {
+            "description": "\"none\", or module and certificate.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "mains_power": {
+            "description": "\"none\", or voltage and adapter.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "security_filing": {
+            "description": "Facts for sea freight to the US.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "seller": {
+                "description": "Name and address.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "buyer": {
+                "description": "Name and address.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "manufacturer": {
+                "description": "Name and address.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "ship_to": {
+                "description": "Name and address.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "stuffing_location": {
+                "description": "Where the container is loaded.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "consolidator": {
+                "description": "Who loads it.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              }
+            },
+            "additionalProperties": true
+          },
+          "documents": {
+            "description": "Documents.",
+            "type": "array",
+            "items": {
+              "description": "File id",
+              "type": "string",
+              "maxLength": 60
+            },
+            "maxItems": 50,
+            "default": []
+          },
+          "tracking": {
+            "description": "Tracking number.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "estimate": {
+            "description": "Costs of the shipment.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "freight": {
+                "description": "Freight.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "entry_fees": {
+                "description": "Entry fees.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "duty": {
+                "description": "Duty.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "import_tax": {
+                "description": "Import tax.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Currency.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 3
+              }
+            },
+            "additionalProperties": true
+          },
+          "actual": {
+            "description": "Costs of the shipment.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "freight": {
+                "description": "Freight.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "entry_fees": {
+                "description": "Entry fees.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "duty": {
+                "description": "Duty.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "import_tax": {
+                "description": "Import tax.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Currency.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 3
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "maxItems": 100,
+      "default": []
+    },
+    "shipment": {
+      "description": "The only shipment of an older record. It is read as SH1. New shipments stand in shipments.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "id": {
+          "description": "Id of the shipment: SH1, SH2 ... Every part delivery and every replacement delivery has its own.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "sent_on": {
+          "description": "Day on which it left.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "mode": {
+          "description": "How the goods travel.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "courier",
+            "air_freight",
+            "sea_lcl",
+            "sea_fcl",
+            "rail",
+            null
+          ]
+        },
+        "destination_country": {
+          "description": "Country code: US, DE, NL ... Left out: taken from the line delivery_country.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "term": {
+          "description": "Trade term with its place, for example \"DAP Rotterdam\".",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "loading_date": {
+          "description": "Planned day of loading or pickup.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "arrival_date": {
+          "description": "Day of arrival.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "price": {
+          "description": "The price that is really paid.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "unit_price": {
+              "description": "Price paid per product.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "currency": {
+              "description": "Currency of the price, for example USD or CNY.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 3
+            },
+            "quantity": {
+              "description": "Products in this shipment.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "src": {
+              "description": "Source id: the invoice, order or message with the price.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 60
+            },
+            "free_of_charge": {
+              "description": "true: nothing is paid for these goods, for example replacements. Leave unit_price out, and state in declared_value what the goods are worth.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "why_lower": {
+              "description": "Only when the price is lower than the record stated before: one sentence that says why this lower price is really what is paid. The buyer reads it next to the exact words.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 600
+            },
+            "before": {
+              "description": "The higher price that the record stated before. A note of the older versions.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "unit_price": {
+                  "description": "Price.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "currency": {
+                  "description": "Currency.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 3
+                },
+                "from": {
+                  "description": "Where it stood.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 60
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "declared_value": {
+          "description": "Value that shall stand on the invoice. Left out: the price paid. Goods free of charge: what they are worth, in price.currency.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "charges": {
+          "description": "All charges besides the unit price: tooling, packing, freight, insurance, commission. An empty list states that there are none. A setup fee that another shipment of the record declares is not repeated.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "description": "A charge on the goods.",
+            "type": "object",
+            "properties": {
+              "code": {
+                "description": "Kind of cost.",
+                "type": "string",
+                "enum": [
+                  "parts",
+                  "tooling_setup",
+                  "finish",
+                  "assembly",
+                  "test",
+                  "packing",
+                  "inspection",
+                  "inland_origin",
+                  "export_clearance",
+                  "main_freight",
+                  "insurance",
+                  "import_entry",
+                  "duty",
+                  "import_tax",
+                  "last_mile",
+                  "service_fee",
+                  "payment_fee"
+                ]
+              },
+              "amount": {
+                "description": "Amount, in the currency of the price.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "in_price": {
+                "description": "true: already in the unit price.",
+                "type": "boolean",
+                "default": false
+              },
+              "reason": {
+                "description": "One sentence, when a setup fee that a quotation states is not paid, or is charged a second time: why. The buyer reads it.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 600
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 60
+        },
+        "packages": {
+          "description": "Packages as measured.",
+          "type": "array",
+          "items": {
+            "description": "A package.",
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Number on the package.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "count": {
+                "description": "Number of equal packages.",
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000,
+                "default": 1
+              },
+              "length_mm": {
+                "description": "Outer length.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 20000
+              },
+              "width_mm": {
+                "description": "Outer width.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 20000
+              },
+              "height_mm": {
+                "description": "Outer height.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 20000
+              },
+              "gross_kg": {
+                "description": "Gross weight of one package.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 30000
+              },
+              "net_kg": {
+                "description": "Net weight of one package.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "maximum": 30000
+              },
+              "contents": {
+                "description": "Content of one package.",
+                "type": "array",
+                "items": {
+                  "description": "Content.",
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "description": "Part id, or \"product\".",
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "quantity": {
+                      "description": "Pieces in one package.",
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "quantity"
+                  ],
+                  "additionalProperties": true
+                },
+                "maxItems": 200,
+                "default": []
+              }
+            },
+            "additionalProperties": true
+          },
+          "maxItems": 500,
+          "default": []
+        },
+        "importer": {
+          "description": "Who is legally responsible for the import.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "legal_name": {
+              "description": "Registered name.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 200
+            },
+            "country": {
+              "description": "Country.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 60
+            },
+            "number_on_file": {
+              "description": "true: the broker holds the importer number (EIN, EORI ...). The number itself is not stored here.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "src": {
+              "description": "Source id: message in which the importer agreed.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 60
+            },
+            "words": {
+              "description": "The sentence of that message in which the company agrees to be the importer.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 1000
+            },
+            "reason": {
+              "description": "One sentence why these words mean it. Needed when they name neither the company nor the import, or hold a no, a condition or a question.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 1000
+            }
+          },
+          "additionalProperties": true
+        },
+        "broker": {
+          "description": "Customs broker or courier.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        },
+        "tariff_lines": {
+          "description": "Goods by tariff code.",
+          "type": "array",
+          "items": {
+            "description": "One line of the customs entry.",
+            "type": "object",
+            "properties": {
+              "part": {
+                "description": "Part id, or null for the product.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "code": {
+                "description": "Tariff code.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 20
+              },
+              "chosen_by": {
+                "description": "Party id of the person or broker who chose the code. An AI may not choose it.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "src": {
+                "description": "Source id.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "description": {
+                "description": "What it is, of which material, for which use. \"Parts\" or \"sample\" is not enough.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 500
+              },
+              "quantity": {
+                "description": "Quantity.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "value": {
+                "description": "Value.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "origin": {
+                "description": "Country of origin.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": true
+          },
+          "maxItems": 100,
+          "default": []
+        },
+        "metals": {
+          "description": "Metal facts for the US.",
+          "type": "array",
+          "items": {
+            "description": "Metal in a part.",
+            "type": "object",
+            "properties": {
+              "part": {
+                "description": "Part id.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "metal": {
+                "description": "Metal.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "steel",
+                  "aluminum",
+                  "copper",
+                  null
+                ]
+              },
+              "kg_per_piece": {
+                "description": "Metal weight of one piece.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "melt_pour_country": {
+                "description": "Steel: country of melt and pour.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "smelt_country": {
+                "description": "Aluminum: country of primary smelting.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "cast_country": {
+                "description": "Aluminum: country of the last casting.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "src": {
+                "description": "Source id.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": true
+          },
+          "maxItems": 100,
+          "default": []
+        },
+        "origin_mark": {
+          "description": "Origin mark.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "on_product": {
+              "description": "Where and how \"Made in China\" stands on the product or its container.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 300
+            },
+            "src": {
+              "description": "Source id.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 60
+            }
+          },
+          "additionalProperties": true
+        },
+        "buyer_supplied": {
+          "description": "Empty list: nothing was supplied.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "description": "Tool, part or design that the buyer gave to the factory free or at a lower price.",
+            "type": "object",
+            "properties": {
+              "description": {
+                "description": "What was supplied.",
+                "type": "string",
+                "maxLength": 300
+              },
+              "value": {
+                "description": "Value.",
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "description"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 50
+        },
+        "battery": {
+          "description": "\"none\", or the type with watt-hours and UN 38.3 report.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        },
+        "radio": {
+          "description": "\"none\", or module and certificate.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        },
+        "mains_power": {
+          "description": "\"none\", or voltage and adapter.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        },
+        "security_filing": {
+          "description": "Facts for sea freight to the US.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "seller": {
+              "description": "Name and address.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            },
+            "buyer": {
+              "description": "Name and address.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            },
+            "manufacturer": {
+              "description": "Name and address.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            },
+            "ship_to": {
+              "description": "Name and address.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            },
+            "stuffing_location": {
+              "description": "Where the container is loaded.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            },
+            "consolidator": {
+              "description": "Who loads it.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": true
+        },
+        "documents": {
+          "description": "Documents.",
+          "type": "array",
+          "items": {
+            "description": "File id",
+            "type": "string",
+            "maxLength": 60
+          },
+          "maxItems": 50,
+          "default": []
+        },
+        "tracking": {
+          "description": "Tracking number.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        },
+        "estimate": {
+          "description": "Costs of the shipment.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "freight": {
+              "description": "Freight.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "entry_fees": {
+              "description": "Entry fees.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "duty": {
+              "description": "Duty.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "import_tax": {
+              "description": "Import tax.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "currency": {
+              "description": "Currency.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 3
+            }
+          },
+          "additionalProperties": true
+        },
+        "actual": {
+          "description": "Costs of the shipment.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "freight": {
+              "description": "Freight.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "entry_fees": {
+              "description": "Entry fees.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "duty": {
+              "description": "Duty.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "import_tax": {
+              "description": "Import tax.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "currency": {
+              "description": "Currency.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 3
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "handovers": {
+      "description": "Handover notes.",
+      "type": "array",
+      "items": {
+        "description": "Handover"
+      },
+      "maxItems": 200,
+      "default": []
+    },
+    "events": {
+      "description": "What happened, in order. Entries are only added.",
+      "type": "array",
+      "items": {
+        "description": "Event.",
+        "type": "object",
+        "properties": {
+          "at": {
+            "description": "Day.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40
+          },
+          "action": {
+            "description": "What was done.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "ref": {
+            "description": "Id of the thing it was done to.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300
+          },
+          "src": {
+            "description": "Source id.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 60
+          }
+        },
+        "additionalProperties": true
+      },
+      "maxItems": 5000,
+      "default": []
+    },
+    "estimates": {
+      "description": "Our own cost estimates. They are never sent to a supplier.",
+      "type": "array",
+      "items": {
+        "description": "Estimate"
+      },
+      "maxItems": 100,
+      "default": []
+    },
+    "cost_inputs": {
+      "description": "Further inputs of estimate_cost that are not lines of the specification. estimate_cost takes them from here and lists them. They are never sent to a supplier.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "quantities": {
+          "description": "Quantities to compare, as in estimate_cost."
+        },
+        "not_chosen": {
+          "description": "Names of quantities, destination and freight that hold a default of the page. Nobody chose them."
+        },
+        "seller": {
+          "description": "online_platform or factory, as in estimate_cost."
+        },
+        "destination": {
+          "description": "Destination of the estimate while the line delivery_country is open, as in estimate_cost."
+        },
+        "freight": {
+          "description": "Freight mode while the line freight_mode is open, and quoted freight, remote area and lithium battery for this mode, as in estimate_cost."
+        },
+        "customs": {
+          "description": "Customs class and own duty rate, as in estimate_cost."
+        },
+        "chinese_vat": {
+          "description": "As in estimate_cost."
+        },
+        "first_order": {
+          "description": "As in estimate_cost."
+        },
+        "rate_overrides": {
+          "description": "Own rates, as in estimate_cost."
+        },
+        "bought_items": {
+          "description": "Labor that is not a part, for example assembly, as in estimate_cost."
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

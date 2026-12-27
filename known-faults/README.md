@@ -2,13 +2,24 @@
 
 Each folder holds the small drawings, project records and requests that show one known fault. The number of the folder is the number of the issue. `cases.json` names the correct result of every request.
 
+## How to run them
+
+The commands here and in the issues run from the top folder of a clone and use `ruan.mjs`. A fresh clone does not have this file, because built files are not committed. The release ZIP holds `ruan.mjs`, but not the folder `known-faults/`. There are two ways to run the commands in a clone. Both need Node.js 22 or newer:
+
+- **Build it:** run `npm ci`, then `npm run build`.
+- **Without a build:** write `skills/estimate-part-cost-china/scripts/ruan.mjs` in place of `ruan.mjs`. It is the same program, minified.
+
 ```
 npm ci
 npm run build
 node known-faults/check.mjs
 ```
 
-The program prints one line per request, `right` or `WRONG` with the difference. A case with `fixed_in` in `cases.json` belongs to a corrected fault. The exit code is 1 when such a fault is back. A path as argument chooses another `ruan.mjs`, for example one from a release.
+```
+node known-faults/check.mjs skills/estimate-part-cost-china/scripts/ruan.mjs
+```
+
+The program prints one line per request, `right` or `WRONG` with the difference. A case with `fixed_in` in `cases.json` belongs to a corrected fault. The exit code is 1 when such a fault is back. The path as argument chooses another `ruan.mjs`, also one from a release.
 
 One request alone:
 
@@ -18,7 +29,7 @@ node ruan.mjs estimate_cost known-faults/02-bend-layer-named-window/window-frame
 
 Faults 9, 17 and 33 are seen only in a web page, faults 7, 8, 29 and 32 in a web page and on the command line. Their issues name the page and the file to open. The two requests of fault 7 are not in `cases.json`, because a file that 7.0.0 has saved cannot show if a later version saves correctly.
 
-Faults 1 to 20 are corrected in 7.1.0. Faults 21 to 24 and 26 to 35 are not planned for a version yet. Number 25 is the pull request of version 7.1.0.
+Faults 1 to 20 are corrected in 7.1.0. Version 7.1.1 corrects only texts and packaging. Faults 21 to 24 and 26 to 35 are not planned for a version yet. Number 25 is the pull request of version 7.1.0.
 
 Faults 29, 30 and 32 to 35 came with version 7.1.0, and so did the case with a window in fault 26. The others were in 7.0.0 too.
 
@@ -48,7 +59,7 @@ These were found in checks of 7.0.0 and 7.1.0. The list holds what we know, not 
 | `plan_schedule` | For `USA West Coast`, `USA (west)` or `美国西海岸` the error asks for the coast, although the text names it. The error of 7.0.0 suggested the right value. `US West Coast` is read | 7.1.0 |
 | `plan_schedule` | With a saved port that does not fit the country of the record, for example Italy with the US West Coast, there are dates for the port and a message in the first line. 7.0.0 gave an error | 7.1.0 |
 | `plan_schedule` | For a country without stored times, the message names the saved port by its code, for example `US_WEST` | 7.1.0 |
-| `list_assumptions` | The table of `--format md` does not show sources and dates. 13 factors for the spread of published prices carry a page date without a page | 7.0.0 |
+| `list_assumptions` | The table of `--format md` does not show sources and dates. In the JSON result, the 13 factors for the spread of published prices carry a page date without a page: 12 were calculated here from those prices, and the 13th, for vacuum casting by an online platform, is partly a guess | 7.0.0 |
 | All functions | The short result is sometimes longer than 4,000 characters | 7.0.0 |
 | Cost page | In the built-in example, printing and the CSV file do nothing | 7.0.0 |
 | Cost page | For a country that it does not know, the page shows a price, and the text of "Copy for AI" says that there is no result | 7.0.0 |

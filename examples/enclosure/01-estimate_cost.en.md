@@ -31,7 +31,7 @@ First order with the one-time costs that are known: $1,306 for the whole order a
 
 **How exact this method is**
 
-Real prices usually lie in this range per product, without freight: online platform: $1.51 to $7.58, factory: $2.73 to $11.61. Sheet metal, online platform: 20 of 20 published prices from 2 websites lie inside such a range. 3 of these prices were kept aside to test the method, and 3 of them lie inside. Sheet metal, factory: 43 of 43 published prices from 2 websites lie inside such a range. 11 of these prices were kept aside to test the method, and 11 of them lie inside. No quotation that a factory sent for a real order has been compared yet.
+Real prices usually lie in this range per product, without freight: online platform: $1.51 to $7.58, factory: $2.73 to $11.61. Sheet metal, online platform: 20 of 20 published prices from 2 websites lie in such a range. 3 were kept aside as a test, and 3 of those lie inside. Sheet metal, factory: 43 of 43 published prices from 2 websites lie in such a range. 11 were kept aside as a test, and 11 of those lie inside. The tool was tested with public quotations and payment records, not yet with a factory quotation for our own drawings.
 
 **Possible savings**
 

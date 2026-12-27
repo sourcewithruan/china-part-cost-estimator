@@ -1,0 +1,707 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "estimate_cost",
+  "description": "Cost of small batches of custom parts made in China: factory price and delivered cost.",
+  "type": "object",
+  "properties": {
+    "project": {
+      "description": "Path to project.json, or the record itself. Parts, quantity, destination and freight are taken from it. Fields of the request win.",
+      "type": [
+        "string",
+        "object",
+        "null"
+      ]
+    },
+    "schema": {
+      "description": "cost-request/1",
+      "type": "string",
+      "maxLength": 40
+    },
+    "name": {
+      "description": "Product name.",
+      "type": "string",
+      "maxLength": 120
+    },
+    "parts": {
+      "description": "Custom parts; length_mm and width_mm of sheet metal are the flat size before bending.",
+      "type": "array",
+      "items": {
+        "description": "One custom part, from a file or from dimensions.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Short id of the part, repeated in the result.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "name": {
+            "description": "Part name.",
+            "type": "string",
+            "maxLength": 120
+          },
+          "file": {
+            "description": "Path of a STEP (.step, .stp) or DXF file. Leave out when you give the dimensions.",
+            "type": "string",
+            "maxLength": 1000
+          },
+          "body": {
+            "description": "For a file with several bodies or outlines: the number of the one to price, from 1. An outline of a DXF is then one piece. Left out: every body is a part.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "drawing_unit": {
+            "description": "Only for a DXF that states no unit. An error if the file states another unit. Typed sizes are always in mm.",
+            "type": "string",
+            "enum": [
+              "auto",
+              "mm",
+              "inch"
+            ],
+            "default": "auto"
+          },
+          "bend_k_factor": {
+            "description": "For a STEP file of a bent part: K factor used for the flat size. Left out: a table by thickness, 0.38 to 0.5.",
+            "type": "number",
+            "minimum": 0.2,
+            "maximum": 0.6
+          },
+          "close_gaps_mm": {
+            "description": "Close gaps in a DXF outline up to this size.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "default": 0
+          },
+          "dxf_layers": {
+            "description": "For a DXF: what a layer holds, by its name in the file, for example {\"FOLD\": \"bend\"}. Left out: read from the name.",
+            "type": "object",
+            "additionalProperties": {
+              "description": "What the lines of this layer are.",
+              "type": "string",
+              "enum": [
+                "cut",
+                "bend",
+                "ignore"
+              ]
+            }
+          },
+          "process": {
+            "description": "How the part is made. auto reads it from the shape.",
+            "type": "string",
+            "enum": [
+              "auto",
+              "sheet_metal",
+              "cnc_milling",
+              "cnc_turning",
+              "printing_3d",
+              "laser_cut_plastic_or_wood",
+              "vacuum_casting",
+              "injection_molding_soft_tool"
+            ],
+            "default": "auto"
+          },
+          "material": {
+            "description": "Material.",
+            "type": "string",
+            "enum": [
+              "STEEL_SPCC",
+              "STEEL_SGCC",
+              "SS_304",
+              "SS_316L",
+              "AL_5052",
+              "AL_6061",
+              "AL_7075",
+              "STEEL_C45",
+              "BRASS",
+              "COPPER_C110",
+              "TITANIUM_TC4",
+              "PC",
+              "ACRYLIC",
+              "MDF",
+              "RESIN_PU_CAST",
+              "POM",
+              "ABS",
+              "RESIN_SLA",
+              "NYLON_PA12_MJF",
+              "STEEL_316L_SLM",
+              "NYLON_SLS",
+              "PLA_FDM",
+              "ABS_FDM",
+              "ASA_FDM",
+              "TPU_FDM",
+              "NYLON_CF_FDM",
+              "TITANIUM_TC4_SLM"
+            ]
+          },
+          "finish": {
+            "description": "Surface finish. Default: \"none\".",
+            "type": "string",
+            "enum": [
+              "none",
+              "powder_coat",
+              "anodize_clear",
+              "anodize_color",
+              "zinc_plate",
+              "brush",
+              "bead_blast",
+              "passivate",
+              "spray_paint"
+            ],
+            "default": "none"
+          },
+          "pre_finish": {
+            "description": "A finish done before the main one. Example: pre_finish bead_blast, finish anodize_clear.",
+            "type": "string",
+            "enum": [
+              "brush",
+              "bead_blast"
+            ]
+          },
+          "quantity_per_product": {
+            "description": "Pieces of this part in one product. With body it is the exact number. Without body, equal bodies in one file count as well. Default: 1.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 1
+          },
+          "length_mm": {
+            "description": "Length. For sheet metal: flat length before bending.",
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5000
+          },
+          "width_mm": {
+            "description": "Width. For sheet metal: flat width before bending.",
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5000
+          },
+          "height_mm": {
+            "description": "Height of a milled or printed part.",
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5000
+          },
+          "thickness_mm": {
+            "description": "Sheet thickness.",
+            "type": "number",
+            "minimum": 0.3,
+            "maximum": 25
+          },
+          "diameter_mm": {
+            "description": "Outside diameter of a turned part.",
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1000
+          },
+          "volume_percent": {
+            "description": "Volume of the finished part as a share of its bounding block or bar. Sheet metal and boards: the metal that remains of the flat rectangle after notches and openings.",
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cut_length_mm": {
+            "description": "Sheet metal and boards given by dimensions: length of all cuts, when notches or openings are not in holes.",
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "holes": {
+            "description": "Number of holes, for a part given by dimensions.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "hole_diameter_mm": {
+            "description": "Diameter of these holes.",
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1000
+          },
+          "sides_machined": {
+            "description": "Clampings of a milled part.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "bends": {
+            "description": "Number of bends. For a file: leave out to use the file.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "folded_size_mm": {
+            "description": "Outside size after bending, three sides. It sets the freight weight.",
+            "type": "array",
+            "items": {
+              "description": "Side",
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 5000
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "tapped_holes": {
+            "description": "Tapped holes.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "default": 0
+          },
+          "countersinks": {
+            "description": "Countersinks. Left out: the number in the STEP file, or 0.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 500
+          },
+          "pressed_hardware": {
+            "description": "Pressed nuts and studs, with hardware.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "default": 0
+          },
+          "weld_length_mm": {
+            "description": "Total weld length.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20000,
+            "default": 0
+          },
+          "tolerance_mm": {
+            "description": "Tightest tolerance on the drawing, as ± mm. standard is ±0.1 or wider. Default: \"standard\".",
+            "type": "string",
+            "enum": [
+              "standard",
+              "0.05",
+              "0.02",
+              "0.01",
+              "0.005"
+            ],
+            "default": "standard"
+          },
+          "spot_welds": {
+            "description": "Spot welds.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "default": 0
+          },
+          "heat_treatment": {
+            "description": "Heat treatment of carbon steel.",
+            "type": "string",
+            "enum": [
+              "none",
+              "quench_and_temper",
+              "carburize",
+              "nitride"
+            ],
+            "default": "none"
+          },
+          "laser_marking": {
+            "description": "A laser-marked logo or text.",
+            "type": "boolean",
+            "default": false
+          },
+          "silk_screen_colors": {
+            "description": "Silk-screen print: number of colors.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8,
+            "default": 0
+          },
+          "measurement_report": {
+            "description": "A measurement report for this part design.",
+            "type": "boolean",
+            "default": false
+          },
+          "wire_cut_mm2": {
+            "description": "Cut face area made by slow-wire EDM.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000,
+            "default": 0
+          },
+          "side_actions": {
+            "description": "Injection molding: side actions of the tool, for undercuts.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "sheet_price_cny_per_m2": {
+            "description": "Laser-cut plastic or wood: price of the board.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "tight_tolerance": {
+            "description": "Old name. false is the same as leaving it out. For true give tolerance_mm instead.",
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "maxItems": 60,
+      "default": []
+    },
+    "bought_items": {
+      "description": "Bought items, circuit boards, cables, packaging, assembly.",
+      "type": "array",
+      "items": {
+        "description": "Something bought, or work outside the custom parts.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Short id, repeated in the result.",
+            "type": "string",
+            "maxLength": 60
+          },
+          "name": {
+            "description": "Name of the item.",
+            "type": "string",
+            "maxLength": 120
+          },
+          "kind": {
+            "description": "What it is. Default: \"bought\".",
+            "type": "string",
+            "enum": [
+              "bought",
+              "circuit_board",
+              "cable",
+              "packaging",
+              "assembly",
+              "other"
+            ],
+            "default": "bought"
+          },
+          "unit_price_usd": {
+            "description": "Your price for one piece. Leave out or null when there is no price: it is then listed as unknown, never counted as 0.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "one_time_usd": {
+            "description": "One-time cost, for example a stencil or tool.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "quantity_per_product": {
+            "description": "Pieces in one product.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 1
+          },
+          "weight_kg": {
+            "description": "Weight of one piece.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500
+          },
+          "minutes_per_product": {
+            "description": "For kind assembly: working minutes for one product. Priced at the assembly rate.",
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 5000
+          },
+          "customs_material": {
+            "description": "Which duty rate it follows when parts are declared by material.",
+            "type": "string",
+            "enum": [
+              "electronic",
+              "steel",
+              "aluminum",
+              "copper",
+              "plastic"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 60,
+      "default": []
+    },
+    "seller": {
+      "description": "Who makes the custom parts; left out: both prices. online_platform: pooled orders with an instant price (JLCCNC, JLC3DP, PCBWay). factory: a shop that sets up for this order, also a print service that quotes each order.",
+      "type": "string",
+      "enum": [
+        "online_platform",
+        "factory"
+      ]
+    },
+    "quantities": {
+      "description": "Numbers of products to price, 1 to 1000. The first one is the main answer. Needed when no project is given or the project does not hold it.",
+      "type": "array",
+      "items": {
+        "description": "Products",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000
+      },
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "destination": {
+      "description": "Where the goods go; duty rates are stored for the US, the EU and GB. Needed when no project is given or the project does not hold it. A text alone is read as country.",
+      "type": [
+        "object",
+        "string"
+      ],
+      "properties": {
+        "country": {
+          "description": "Two-letter code. Duty rates are stored for the US, the EU and GB. Other countries need customs.duty_rate_percent.",
+          "type": "string",
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "country"
+      ],
+      "additionalProperties": false
+    },
+    "freight": {
+      "description": "How the goods travel. Needed when no project is given or the project does not hold it. A text alone is read as mode.",
+      "type": [
+        "object",
+        "string"
+      ],
+      "properties": {
+        "mode": {
+          "description": "courier, air_freight, sea_lcl (shared container) or ex_works (collected at the factory).",
+          "type": "string",
+          "enum": [
+            "courier",
+            "air_freight",
+            "sea_lcl",
+            "ex_works"
+          ]
+        },
+        "quoted_usd": {
+          "description": "Freight price quoted to you for the whole order. State quote_includes with it.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "quoted_on": {
+          "description": "Date of that quote.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "quote_includes": {
+          "description": "What the quoted price covers. Left out: customs clearance and duty are added, with a warning.",
+          "type": "string",
+          "enum": [
+            "freight_only",
+            "freight_and_clearance",
+            "freight_clearance_and_duty"
+          ]
+        },
+        "quoted_for_quantity": {
+          "description": "Number of products that quote is for. Left out: the first quantity. Other quantities get calculated freight.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "remote_area": {
+          "description": "Courier delivery to a remote area.",
+          "type": "boolean",
+          "default": false
+        },
+        "lithium_battery": {
+          "description": "Lithium battery in the goods.",
+          "type": "string",
+          "enum": [
+            "none",
+            "inside_product",
+            "packed_with_product",
+            "dangerous_goods"
+          ],
+          "default": "none"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "customs": {
+      "description": "Customs.",
+      "type": "object",
+      "properties": {
+        "class": {
+          "description": "How the goods are declared. Default: \"parts_by_material\".",
+          "type": "string",
+          "enum": [
+            "parts_by_material",
+            "finished_electronics",
+            "own_rate"
+          ],
+          "default": "parts_by_material"
+        },
+        "duty_rate_percent": {
+          "description": "Total duty rate from a customs broker.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 400
+        }
+      },
+      "additionalProperties": false
+    },
+    "chinese_vat": {
+      "description": "Chinese price without VAT (export) or with 13% VAT (domestic). Ask which one a Chinese quotation is before comparing. Default: \"export_without_vat\".",
+      "type": "string",
+      "enum": [
+        "export_without_vat",
+        "domestic_with_vat"
+      ],
+      "default": "export_without_vat"
+    },
+    "first_order": {
+      "description": "One-time costs of a first order. What is left out is listed as unknown, never counted as 0.",
+      "type": "object",
+      "properties": {
+        "prototype_products": {
+          "description": "Products made as prototypes in one round.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "prototype_rounds": {
+          "description": "Prototype rounds.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "prototypes_usd": {
+          "description": "Your price for all prototypes.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "prototype_freight_usd": {
+          "description": "Your price for prototype freight and duty.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "fixtures_usd": {
+          "description": "Fixtures.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "molds_usd": {
+          "description": "Molds that are not priced as a part.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "inspection_days": {
+          "description": "Inspector days before shipment.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 60
+        },
+        "inspection_usd": {
+          "description": "Your price for the inspection.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "certification_usd": {
+          "description": "Certification and laboratory tests.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "cargo_insurance": {
+          "description": "false: no cargo insurance.",
+          "type": "boolean"
+        },
+        "bank_fee_usd": {
+          "description": "Bank fees.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "additionalProperties": false
+    },
+    "rate_overrides": {
+      "description": "Your own values by rate id, from list_assumptions. They have no range.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "Your value",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1000000
+      },
+      "default": {}
+    },
+    "detail": {
+      "description": "concise: about 4000 characters. detailed: up to 20000.",
+      "type": "string",
+      "enum": [
+        "concise",
+        "detailed"
+      ],
+      "default": "concise"
+    }
+  },
+  "additionalProperties": false
+}

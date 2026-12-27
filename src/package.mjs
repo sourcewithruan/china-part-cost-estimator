@@ -20,14 +20,18 @@ const fresh = (d) => {
   return d;
 };
 
+// The schemas stand beside every copy of the program, because --help and the MCP server name them.
+const SCHEMAS = [
+  ...Object.keys(FUNCTIONS).flatMap((n) => [
+    [`${n}.request.schema.json`, J(schemaOf(n))],
+    [`${n}.result.schema.json`, J(resultSchemaOf(n))],
+  ]),
+  ['project.schema.json', J(projectSchema())],
+];
 if (want('schema')) {
   const d = fresh(path.join(out, 'schema'));
-  for (const n of Object.keys(FUNCTIONS)) {
-    put(path.join(d, `${n}.request.schema.json`), J(schemaOf(n)));
-    put(path.join(d, `${n}.result.schema.json`), J(resultSchemaOf(n)));
-  }
-  put(path.join(d, 'project.schema.json'), J(projectSchema()));
-  console.log('schema', Object.keys(FUNCTIONS).length * 2 + 1, 'files');
+  for (const [f, t] of SCHEMAS) put(path.join(d, f), t);
+  console.log('schema', SCHEMAS.length, 'files');
 }
 
 if (want('examples')) {
@@ -151,6 +155,7 @@ if (want('skills')) {
         ['LICENSE-opencascade.txt', fs.readFileSync(path.join(here, 'vendor', 'opencascade-LICENSE.txt'))],
         ['references/inputs.md', Buffer.from(inputs(fns))],
         ['scripts/ruan.mjs', Buffer.from(small)],
+        ...SCHEMAS.map(([f, t]) => ['scripts/schema/' + f, Buffer.from(t)]),
         ['scripts/opencascade.wasm.gz', fs.readFileSync(path.join(here, 'vendor', 'opencascade.wasm.gz'))],
       ];
     if (fs.existsSync(path.join(src, 'references')))

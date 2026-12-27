@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "plan_schedule",
+  "description": "Dates for a small batch made in China: arrival, latest start, steps that set the date, and changes that would meet it.",
+  "type": "object",
+  "properties": {
+    "project": {
+      "description": "Path to project.json, or the record itself. Quantity, processes, dates, promises and closing days are taken from it. Fields of the request win.",
+      "type": [
+        "string",
+        "object",
+        "null"
+      ]
+    },
+    "schema": {
+      "description": "schedule-request/1",
+      "type": "string",
+      "maxLength": 40
+    },
+    "name": {
+      "description": "Product name.",
+      "type": "string",
+      "maxLength": 120
+    },
+    "start_date": {
+      "description": "First day of work. Left out: today.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "needed_by": {
+      "description": "Day the goods must have arrived. Left out: the answer says how long it takes and when the goods arrive, and feasible is null.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "count_working_days": {
+      "description": "Only counts Chinese working days, by the official holiday list. Give two of first_day, last_day, days. No other field is needed.",
+      "type": "object",
+      "properties": {
+        "first_day": {
+          "description": "First day that counts.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "last_day": {
+          "description": "Last day that counts.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "days": {
+          "description": "Working days, first and last day counted.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "additionalProperties": false
+    },
+    "quantity": {
+      "description": "Products in the batch. Needed when no project is given or the project does not hold it.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "pieces_per_product": {
+      "description": "Pieces of the most repeated metal part in one product. The batch time counts pieces. Default: 1.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 1
+    },
+    "prototype_rounds": {
+      "description": "Rounds of prototypes before the batch. Default: 2.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "default": 2
+    },
+    "already_done": {
+      "description": "The last thing that is finished on the start date. Default: \"nothing\".",
+      "type": "string",
+      "enum": [
+        "nothing",
+        "drawings",
+        "supplier_chosen",
+        "prototype_approved",
+        "mold_approved"
+      ],
+      "default": "nothing"
+    },
+    "product": {
+      "description": "What the product consists of. Everything left out counts as false. Needed when no project is given or the project does not hold it.",
+      "type": "object",
+      "properties": {
+        "sheet_metal": {
+          "description": "Sheet metal parts.",
+          "type": "boolean",
+          "default": false
+        },
+        "cnc_parts": {
+          "description": "Milled or turned parts.",
+          "type": "boolean",
+          "default": false
+        },
+        "printed_3d": {
+          "description": "3D printed parts in the batch.",
+          "type": "boolean",
+          "default": false
+        },
+        "molded_parts": {
+          "description": "Injection molded parts. Adds the mold.",
+          "type": "boolean",
+          "default": false
+        },
+        "vacuum_cast_parts": {
+          "description": "Vacuum cast parts, up to about 200.",
+          "type": "boolean",
+          "default": false
+        },
+        "silicone_parts": {
+          "description": "Molded silicone parts.",
+          "type": "boolean",
+          "default": false
+        },
+        "cables": {
+          "description": "Cable assemblies.",
+          "type": "boolean",
+          "default": false
+        },
+        "soft_case": {
+          "description": "Sewn or foamed case.",
+          "type": "boolean",
+          "default": false
+        },
+        "surface_finish": {
+          "description": "Powder coat, anodize or plating on metal parts.",
+          "type": "boolean",
+          "default": false
+        },
+        "finish_type": {
+          "description": "Sets the time of the finish. Left out: powder coat or anodize.",
+          "type": "string",
+          "enum": [
+            "powder_coat",
+            "anodize",
+            "bead_blast",
+            "hard_anodize_or_nickel",
+            "chrome"
+          ]
+        },
+        "cosmetic_finish": {
+          "description": "Visible metal surfaces must match in color and be free of marks. Uses times from real cosmetic batches, which are much longer.",
+          "type": "boolean",
+          "default": false
+        },
+        "circuit_board": {
+          "description": "Assembled circuit boards.",
+          "type": "boolean",
+          "default": false
+        },
+        "electronics_not_in_stock": {
+          "description": "Some electronic parts are not in stock and set the time.",
+          "type": "boolean",
+          "default": false
+        },
+        "radio": {
+          "description": "Radio in the product. Sets the time of the approval tests.",
+          "type": "string",
+          "enum": [
+            "none",
+            "certified_module",
+            "own_design"
+          ],
+          "default": "none"
+        },
+        "battery": {
+          "description": "new_pack adds the UN 38.3 transport test.",
+          "type": "string",
+          "enum": [
+            "none",
+            "tested_cell",
+            "new_pack"
+          ],
+          "default": "none"
+        },
+        "approval_tests": {
+          "description": "US and EU approval tests are still to be done.",
+          "type": "boolean",
+          "default": false
+        },
+        "assembly": {
+          "description": "The factory assembles and tests the product.",
+          "type": "boolean",
+          "default": false
+        },
+        "running_test": {
+          "description": "Running test of 2 to 7 days before packing.",
+          "type": "boolean",
+          "default": false
+        },
+        "packaging": {
+          "description": "Printed packaging is made for the product.",
+          "type": "boolean",
+          "default": false
+        },
+        "inspection": {
+          "description": "Inspection before shipment.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "destination": {
+      "description": "Where the goods go. Needed when no project is given or the project does not hold it.",
+      "type": "string",
+      "enum": [
+        "US_EAST",
+        "US_WEST",
+        "DE",
+        "NL",
+        "EU_NORTH",
+        "GB",
+        "CA_WEST",
+        "CA_EAST",
+        "AU"
+      ]
+    },
+    "freight_mode": {
+      "description": "How the batch travels. Needed when no project is given or the project does not hold it.",
+      "type": "string",
+      "enum": [
+        "courier",
+        "air_freight",
+        "sea_lcl",
+        "rail"
+      ]
+    },
+    "order_style": {
+      "description": "instant_quote_site: price on upload, no search for a supplier. Card payment and a file check of one day are counted.",
+      "type": "string",
+      "enum": [
+        "factory",
+        "instant_quote_site"
+      ],
+      "default": "factory"
+    },
+    "extra_steps": {
+      "description": "Steps to count as well. For example a contract, export papers, the queue at the laboratory in peak months.",
+      "type": "array",
+      "items": {
+        "description": "One step.",
+        "type": "string",
+        "enum": [
+          "contract",
+          "export_papers",
+          "laboratory_queue"
+        ]
+      },
+      "maxItems": 3,
+      "default": []
+    },
+    "setbacks": {
+      "description": "Setbacks to count in the plan. The result always shows what each would cost.",
+      "type": "array",
+      "items": {
+        "description": "One setback.",
+        "type": "string",
+        "enum": [
+          "failed_approval_test",
+          "failed_inspection",
+          "mold_changed_again"
+        ]
+      },
+      "maxItems": 3,
+      "default": []
+    },
+    "customs_check": {
+      "description": "A customs check to count in the plan.",
+      "type": "string",
+      "enum": [
+        "none",
+        "documents",
+        "x_ray",
+        "doors_opened",
+        "full_examination",
+        "biosecurity"
+      ],
+      "default": "none"
+    },
+    "risks_taken": {
+      "description": "Steps started early, each with a risk.",
+      "type": "array",
+      "items": {
+        "description": "One shortcut.",
+        "type": "string",
+        "enum": [
+          "batch_before_tests",
+          "electronics_early",
+          "packaging_early",
+          "tests_early",
+          "mold_early",
+          "finish_last_prototype_only"
+        ]
+      },
+      "maxItems": 6,
+      "default": []
+    },
+    "status_date": {
+      "description": "Today, or the day of the last news. Steps that are not finished start on or after it.",
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "actual_dates": {
+      "description": "Day on which a step was finished, by step id. The ids stand in steps[].id of an earlier result.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "A date, or {\"date\": \"2027-05-03\", \"source\": \"email of 2027-04-20\"}"
+      },
+      "default": {}
+    },
+    "promised_dates": {
+      "description": "Day on which a supplier promises to finish a step, by step id as in steps[].id.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "A date, or {\"date\": \"2027-05-03\", \"source\": \"email of 2027-04-20\"}"
+      },
+      "default": {}
+    },
+    "prototype_decision": {
+      "description": "Has the buyer accepted the prototype? pending: the deposit gets no planned day.",
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted"
+      ]
+    },
+    "factory_closing": {
+      "description": "Closing dates stated by the factory. They replace the usual New Year closing.",
+      "type": "array",
+      "items": {
+        "description": "One closing.",
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "First closed day.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "description": "Last closed day.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 6,
+      "default": []
+    },
+    "duration_overrides": {
+      "description": "Your own durations by id, from list_assumptions.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "Your days: a number, or {\"typical\": 5, \"long\": 9}"
+      },
+      "default": {}
+    },
+    "detail": {
+      "description": "concise: up to 4000 characters. detailed: up to 20000.",
+      "type": "string",
+      "enum": [
+        "concise",
+        "detailed"
+      ],
+      "default": "concise"
+    }
+  },
+  "additionalProperties": false
+}

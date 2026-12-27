@@ -4,7 +4,7 @@ description: Calculates if a small batch of custom products made in China can ar
 license: MIT, Copyright (c) 2026 Ruan. The STEP reader inside the program is Open CASCADE Technology under LGPL 2.1, see LICENSE-opencascade.txt.
 compatibility: Needs Node.js 22 or newer. Works offline.
 metadata:
-  version: "7.1.0"
+  version: "7.1.1"
 ---
 
 # Delivery dates for small batches from China

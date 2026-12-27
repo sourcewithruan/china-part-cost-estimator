@@ -2,6 +2,18 @@
 
 From 7.0.0 on, the version number follows [Semantic Versioning](https://semver.org/): the first number changes when a field or a function is removed or renamed, the second when results change or something is added, the third for corrections of text and packaging.
 
+## 7.1.1 - 2026-12-27
+
+Corrects texts and packaging. No price, date, rate or duration changed, and drawings are read as in 7.1.0. The 14 faults with an open issue are still there.
+
+- The first step of the cost page, its exported tables and its print page now count 132 rates from public sources and 12 that were calculated here from published prices. 7.1.0 gave 144 from public sources. The table of `list_assumptions` marks the 12 in the same way.
+- The results, the skill `estimate-part-cost-china` and the README say in the same words what the tool was tested with: public quotations and payment records, not yet a factory quotation for our own drawings.
+- `china-part-cost-estimator.zip` and the two skills with a program now hold the folder `schema/`. `--help` and the MCP server name the schema files by their full path, and only when the files are there. In 7.1.0 they named files that the downloads did not hold.
+- In `china-part-cost-estimator.zip`, links of the README to files that the ZIP does not hold now lead to the same version on GitHub. In 7.1.0 they led nowhere.
+- `known-faults/README.md` says how to get `ruan.mjs` in a fresh clone.
+- The README, its Chinese version, `THIRD-PARTY-NOTICES.md` and `known-faults/README.md` give the same count of the factors for the spread of published prices: 13, of which 12 were calculated here and one is partly a guess.
+- The picture of the cost page in the README shows the worked example with its values chosen on the page. Before, the page named four of them as assumed.
+
 ## 7.1.0 - 2026-12-26
 
 Corrects 20 faults of 7.0.0. No rate and no duration was changed.

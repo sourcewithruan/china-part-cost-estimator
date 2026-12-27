@@ -328,6 +328,11 @@ const PN = {
   },
   SN = { online_platform: ['online platform', '线上平台'], factory: ['factory', '工厂'], any: ['any seller', '不分卖家'] };
 export const PASS = 1.5; // typical error on prices that did not set the rates: above it the price is only a reference.
+// What this tool was tested against. The skill, the readme and every result say it in the same words.
+export const TESTED = N(
+  'The tool was tested with public quotations and payment records, not yet with a factory quotation for our own drawings.',
+  '这个工具用公开的报价和付款记录考过，还没有用工厂给我们自己图纸的报价考过。',
+);
 // ranges: { seller: [low, high] } per product at the seller, from the same calculation.
 export function accuracy(st, sellers, n, ranges = {}) {
   if (!st.parts.length)
@@ -399,7 +404,7 @@ export function accuracy(st, sellers, n, ranges = {}) {
                 `对过的件里${[odd.length ? `没有做「${odd.map((f) => FINISHES[f].n.zh).join('、')}」的` : '', big ? `最长的一边只有 ${trim(c.longest_mm, 0)} mm（这里是 ${trim(side, 0)} mm）` : ''].filter(Boolean).join('，')}，这部分的误差不知道。`,
               ];
       en.push(
-        `${up(pe)}, ${se}: ${c.used.inside_range + u.inside_range} of ${c.n} published prices from ${c.websites} website${c.websites === 1 ? '' : 's'} lie inside such a range. ${u.n ? `${u.n} of these prices were kept aside to test the method, and ${u.inside_range} of them ${u.inside_range === 1 ? 'lies' : 'lie'} inside.` : 'All of them were used to build the method, so this is no independent test.'}${q.n ? '' : ` None is for ${qe}.`}${not[0]}`,
+        `${up(pe)}, ${se}: ${c.used.inside_range + u.inside_range} of ${c.n} published prices from ${c.websites} website${c.websites === 1 ? '' : 's'} lie in such a range. ${u.n ? `${u.n === 1 ? `1 was kept aside as a test, and it lies ${u.inside_range ? 'in' : 'out'}side.` : `${u.n} were kept aside as a test, and ${u.inside_range} of those ${u.inside_range === 1 ? 'lies' : 'lie'} inside.`}` : 'All helped to build the method, so this is no independent test.'}${q.n ? '' : ` None is for ${qe}.`}${not[0]}`,
       );
       zh.push(
         `${pz}，${sz}：拿 ${c.websites} 个网站的 ${c.n} 个公开价对过，${c.used.inside_range + u.inside_range} 个落在这样的区间里。${u.n ? `其中 ${u.n} 个是专门留出来检验的，${u.inside_range} 个落在里面。` : '这些价都用来定过算法，所以不算独立检验。'}${q.n ? '' : `没有 ${qz}的价。`}${not[1]}`,
@@ -421,8 +426,8 @@ export function accuracy(st, sellers, n, ranges = {}) {
         : `真实的价格通常落在这个区间（每套，不含运费）：${R.map((s) => `${who(s, 1)} ${D(ranges[s][0])} 到 ${D(ranges[s][1])}${bare.has(s) ? '（没核对过）' : ''}`).join('，')}。`,
     );
   }
-  en.push('No quotation that a factory sent for a real order has been compared yet.');
-  zh.push('还没有和工厂为真实订单写的报价单比过。');
+  en.push(TESTED.en);
+  zh.push(TESTED.zh);
   return { text: N(en.join(' '), zh.join('')), by_seller: o, reference_only: [...weak], real_quotes_compared: 0 };
 }
 

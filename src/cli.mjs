@@ -15,7 +15,7 @@ import {
   TOOL_VERSION,
 } from './api.mjs';
 import { page } from './people.mjs';
-import { nodeEnv, isNetworkPath } from './env-node.mjs';
+import { nodeEnv, isNetworkPath, beside } from './env-node.mjs';
 import { nearest } from './check.mjs';
 import { readJson } from './json.mjs';
 import { N } from './text.mjs';
@@ -183,9 +183,10 @@ async function main() {
       ),
     });
   if (opt.help || opt.h) {
-    const f = FUNCTIONS[fn];
+    const f = FUNCTIONS[fn],
+      about = beside(path.join('schema', fn + '.result.schema.json'));
     await say(
-      `${fn}: ${f.about}\n\nFields:\n${fieldLines(fn)}\n\n${f.first ? `The example reads ${f.first.file}. Save this text under that name:\n${f.first.text}\n` : ''}Example request:\n${JSON.stringify(f.example, null, 2)}\n\nThe result is described in schema/${fn}.result.schema.json.\n\nRun it:\nnode ruan.mjs ${fn} request.json\nnode ruan.mjs ${fn} request.json --format md --lang zh`,
+      `${fn}: ${f.about}\n\nFields:\n${fieldLines(fn)}\n\n${f.first ? `The example reads ${f.first.file}. Save this text under that name:\n${f.first.text}\n` : ''}Example request:\n${JSON.stringify(f.example, null, 2)}\n\n${about ? `The result is described in ${about}\n\n` : ''}Run it:\nnode ruan.mjs ${fn} request.json\nnode ruan.mjs ${fn} request.json --format md --lang zh`,
     );
     return 0;
   }

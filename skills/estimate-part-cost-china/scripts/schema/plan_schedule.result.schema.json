@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Result of plan_schedule",
+  "type": "object",
+  "description": "Result of plan_schedule.",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "description": "Name and version of this result form: schedule-result/1."
+    },
+    "status": {
+      "type": "string",
+      "description": "ok or error."
+    },
+    "tool_version": {
+      "type": "string",
+      "description": "Version of the tool."
+    },
+    "data_date": {
+      "type": "string",
+      "description": "Day on which the stored numbers were last read, or the day used as today."
+    },
+    "inputs_used": {
+      "type": "object",
+      "description": "The request as it was understood."
+    },
+    "assumptions": {
+      "type": "array",
+      "description": "Every default that was used because the request did not state it."
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Things to check, with a code."
+    },
+    "not_included": {
+      "type": "array",
+      "description": "What the numbers leave out."
+    },
+    "questions": {
+      "type": "array",
+      "description": "Open questions: to (whom), en, zh, why."
+    },
+    "next_step": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The next useful step, en and zh."
+    },
+    "corrections": {
+      "type": "array",
+      "description": "Words that were changed to a known word: pointer, from, to."
+    },
+    "errors": {
+      "type": "array",
+      "description": "Only with status error. Every fault: code, pointer, got, allowed, did_you_mean, detail."
+    },
+    "omitted": {
+      "type": "object",
+      "description": "Only in short results: what was cut, by field."
+    },
+    "omitted_note": {
+      "type": "string",
+      "description": "How to get the rest."
+    },
+    "page": {
+      "type": "string",
+      "description": "Only on request: one page in plain words."
+    },
+    "record_changes": {
+      "type": "array",
+      "description": "Steps to write into project.json, as RFC 6902 add and replace."
+    },
+    "names_zh": {
+      "type": "object",
+      "description": "Chinese names of the parts in the project record."
+    },
+    "from_project": {
+      "type": "array",
+      "description": "Values that were taken from the project record."
+    },
+    "request_from_project": {
+      "type": "object",
+      "description": "Only with status error: the request that was made from the project record."
+    },
+    "saved": {
+      "type": "string",
+      "description": "Only on the command line with --save: the file that was written."
+    },
+    "answer": {
+      "type": "object",
+      "description": "The answer itself.",
+      "properties": {
+        "first_day": {
+          "type": "string",
+          "description": "Only with count_working_days: first working day that counts."
+        },
+        "last_day": {
+          "type": "string",
+          "description": "Only with count_working_days: last working day that counts."
+        },
+        "days": {
+          "type": "number",
+          "description": "Only with count_working_days: working days."
+        },
+        "calendar_days": {
+          "type": "number",
+          "description": "Only with count_working_days: calendar days from first_day to last_day."
+        },
+        "next_working_day": {
+          "type": "string",
+          "description": "Only with count_working_days: the working day after last_day."
+        },
+        "feasible": {
+          "type": [
+            "boolean",
+            "string",
+            "null"
+          ],
+          "description": "true: met with the reserve. only_without_margin: met only if nothing goes wrong. false: not met. null: no date was given."
+        },
+        "needed_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The date asked for."
+        },
+        "start_date": {
+          "type": "string",
+          "description": "First day of work."
+        },
+        "condition": {
+          "type": "object",
+          "description": "Only when the date depends on the day the buyer accepts the prototype: that condition in en and zh."
+        },
+        "typical": {
+          "type": "object",
+          "description": "With typical times: arrival, calendar_days from the start to the arrival, days_late, latest_start. The last two are null without a date to meet."
+        },
+        "with_margin": {
+          "type": "object",
+          "description": "The same with the reserve."
+        },
+        "reserve_days": {
+          "type": "number",
+          "description": "Calendar days between the two arrivals."
+        }
+      }
+    },
+    "human_decisions": {
+      "type": "array",
+      "description": "What only a person may decide."
+    },
+    "critical_path": {
+      "type": "array",
+      "description": "Steps that set the arrival date."
+    },
+    "critical_path_definition": {
+      "type": "string",
+      "description": "What critical means here."
+    },
+    "options_that_meet_date_with_margin": {
+      "type": "array",
+      "description": "Up to five combinations of changes that meet the date with the reserve, with their risk."
+    },
+    "closest_option": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "When none meets it: the combination that comes closest."
+    },
+    "combinations_tried": {
+      "type": "number",
+      "description": "Number of combinations calculated."
+    },
+    "what_if": {
+      "type": "array",
+      "description": "Events that would make it later, one at a time."
+    },
+    "deadlines": {
+      "type": "array",
+      "description": "Latest days for decisions and orders."
+    },
+    "steps": {
+      "type": "array",
+      "description": "Every step: dates, float, actual and promised dates."
+    },
+    "closures": {
+      "type": "array",
+      "description": "Factory holidays that were counted."
+    },
+    "make_up_days": {
+      "type": "array",
+      "description": "Only with count_working_days: weekend days that count as working days."
+    },
+    "sources": {
+      "type": "array",
+      "description": "Only with count_working_days: the official holiday lists."
+    },
+    "destination_holidays": {
+      "type": "object",
+      "description": "Holiday calendar of the destination."
+    },
+    "evidence": {
+      "type": "object",
+      "description": "Number of used durations by evidence."
+    },
+    "accuracy": {
+      "type": [
+        "object",
+        "string"
+      ],
+      "description": "What is known about real projects. Text in the short result."
+    },
+    "durations_used": {
+      "type": "array",
+      "description": "Every duration of this plan with source."
+    }
+  },
+  "required": [
+    "schema",
+    "status",
+    "tool_version"
+  ]
+}

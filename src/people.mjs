@@ -56,6 +56,7 @@ const EV = {
   guess: ['a guess', '猜测'],
   partly_guess: ['partly a guess', '部分是猜测'],
   sourced: ['from a public source', '有公开来源'],
+  own: ['calculated here from published prices', '这里用公开价算出来的'],
   user: ['your value', '您给的数'],
   constant: ['a fixed value', '固定值'],
 };
@@ -898,7 +899,7 @@ export function listPage(R, l) {
     '|---|---|---|---|---|---|',
     ...R.rows.map(
       (r) =>
-        `| ${r.id} | ${tx(r.name, l)} | ${v(r)} | ${r.low == null ? '' : trim(r.low, 4) + ' – ' + trim(r.high, 4)} | ${unitText(r.unit, l)} | ${pick(EV[r.evidence], l)} |`,
+        `| ${r.id} | ${tx(r.name, l)} | ${v(r)} | ${r.low == null ? '' : trim(r.low, 4) + ' – ' + trim(r.high, 4)} | ${unitText(r.unit, l)} | ${pick(EV[r.evidence === 'sourced' && r.sources?.length && !r.sources.some((s) => s.url) ? 'own' : r.evidence], l)} |`,
     ),
     ...(R.omitted?.rows
       ? [

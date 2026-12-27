@@ -6,11 +6,11 @@ The results are estimates from published prices. They are not quotations.
 
 ## Status
 
-| Item | State of version 7.1.0 |
+| Item | State of version 7.1.1 |
 |---|---|
-| Version | 7.1.0, pre-release |
+| Version | 7.1.1, pre-release |
 | Outside users | None known |
-| Factory quotations for our own drawings | None compared with an estimate yet |
+| Tested with | The tool was tested with public quotations and payment records, not yet with a factory quotation for our own drawings. See [Accuracy](#accuracy) |
 | Known faults | 14 with an open issue, and smaller ones in a list, see [Known faults](#known-faults) |
 | Tested on | Windows 11, Node.js 24 (the command line and the MCP server also with 22), Microsoft Edge. Ubuntu 24.04: only the automatic tests, nobody has looked at the web pages there |
 
@@ -33,11 +33,11 @@ The plan of `plan_schedule` counts an order with a factory, including the search
 
 ## Files
 
-Download from the [release page of 7.1.0](https://github.com/sourcewithruan/china-part-cost-estimator/releases/tag/v7.1.0). The repository holds the source and the unpacked skills. The other built files are only on the release page.
+Download from the [release page of 7.1.1](https://github.com/sourcewithruan/china-part-cost-estimator/releases/tag/v7.1.1). The repository holds the source and the unpacked skills. The other built files are only on the release page.
 
 | File | Content |
 |---|---|
-| `china-part-cost-estimator.zip` | `ruan.mjs` (command line), `ruan-mcp.mjs` (MCP server), the three web pages, the examples, license texts |
+| `china-part-cost-estimator.zip` | `ruan.mjs` (command line), `ruan-mcp.mjs` (MCP server), the three web pages, the JSON Schemas, the examples, license texts |
 | `estimate-part-cost-china.zip` | Skill for costs, with the program |
 | `plan-china-delivery-dates.zip` | Skill for delivery dates, with the program |
 | `check-china-factory-order.zip` | Skill without a program: a checklist for request, quotation, payment, inspection, shipping and customs |
@@ -75,7 +75,7 @@ Command:
 node ruan.mjs estimate_cost request.json --format md
 ```
 
-Output of version 7.1.0, shortened where marked:
+Output of version 7.1.1, shortened where marked:
 
 ```text
 **Online platform $17.70 per product (range $11.68 to $26.08, whole order $885); factory $21.50 per product (range $14.63 to $32.40, whole order $1,075).** 50 products, delivered to the United States by courier. An estimate from published prices, not a quotation.
@@ -182,11 +182,13 @@ Open the file in a browser. Nothing is installed, and the pages block every netw
 
 ![Step 4 of the cost page with the worked example: cost lines, price of one product and largest uncertainties](docs/cost-page.png)
 
-The page with the enclosure of the worked example, an invented part.
+The page with the enclosure of the worked example, an invented part. Material, finish, quantities, destination and freight of the example were chosen on the page.
 
 ## Accuracy
 
-**Prices that the authors of the program had not seen:** 44 real prices (public quotations, payment records and price examples of shops) were kept apart and used only for testing. Typical error: 1.36 times, which means that half of the estimates are off by a factor of 1.36 or less. 41 of the 44 lie inside the stated range. By kind: 28 sheet metal prices with 1.36, 8 milling prices of platforms with 1.25, 5 milling prices of factories with 1.77, 3 printing prices with 1.06. The same prices have tested several versions, and the result was known after each. They show that a version is not worse; they are not new evidence. Version 7.1.0 gives the same result as 7.0.0 for all of them. These parts and their sources are not published, so that they can test later versions too.
+The tool was tested with public quotations and payment records, not yet with a factory quotation for our own drawings.
+
+**Prices that the authors of the program had not seen:** 44 real prices from public quotations and payment records, among them price examples that shops publish, were kept apart and used only for testing. Typical error: 1.36 times, which means that half of the estimates are off by a factor of 1.36 or less. 41 of the 44 lie inside the stated range. By kind: 28 sheet metal prices with 1.36, 8 milling prices of platforms with 1.25, 5 milling prices of factories with 1.77, 3 printing prices with 1.06. The same prices have tested several versions, and the result was known after each. They show that a version is not worse; they are not new evidence. Versions 7.1.0 and 7.1.1 give the same results as 7.0.0 for all of them. These parts and their sources are not published, so that they can test later versions too.
 
 **Prices left out when the rates were fitted:** 132 published prices from 24 websites are in [`src/cost-calibration.mjs`](src/cost-calibration.mjs). 24 of them did not set a rate. All 24 lie inside the range.
 
@@ -201,17 +203,16 @@ The page with the enclosure of the worked example, an invented part.
 
 Limits:
 
-- No quotation by a factory for one of our own drawings has been compared.
 - The table is too favorable. The 14 sheet metal prices come from the same websites as the prices that set the rates, and they had been seen when the method was chosen.
 - The ranges are wide. Without freight, the high end is about 4 to 5 times the low end for sheet metal, about 10 times for milling, about 15 times for 3D printing by a factory and up to 24 times for laser-cut plastic.
 - Milling, turning, vacuum casting, injection molding, laser-cut plastic and 3D printing by a factory are a reference only: the typical error against published prices is 1.5 times or more, or no price was left to test it. The first lines of the result say "only a reference, no better than the estimate of an AI model".
-- Of 286 stored numbers for costs, 145 come from a public page, 12 were calculated here from the spread of the published prices, 58 are partly a guess, 40 are a guess and 31 are fixed values, among them 27 densities without a source. `list_assumptions` counts the 145 and the 12 together as sourced. Of 84 numbers for dates, 52 come from a public page, 18 are partly a guess and 14 are a guess.
+- Of 286 stored numbers for costs, 145 come from a public page, 12 were calculated here from published prices, 58 are partly a guess, 40 are a guess and 31 are fixed values, among them 27 densities without a source. The 12 belong to the 13 factors for the spread of published prices. The 13th, for vacuum casting by an online platform, is partly a guess and counts among the 58. `list_assumptions` counts the 145 and the 12 together as sourced. Of 84 numbers for dates, 52 come from a public page, 18 are partly a guess and 14 are a guess.
 - No order made with a plan of `plan_schedule` has been followed to its arrival.
 - In our test, AI models with the checklist `check-china-factory-order` did not give better answers than without it. The test was small: two answers for each task and model.
 
 ## Known faults
 
-14 faults have an open issue with the label [`known-fault`](https://github.com/sourcewithruan/china-part-cost-estimator/issues?q=is%3Aopen+label%3Aknown-fault). Version 7.1.0 corrected 20 faults of 7.0.0. 6 of the 14 came with 7.1.0, and one case of #26. The others were in 7.0.0 too. The files to repeat them are in [`known-faults/`](known-faults/). The same folder lists other known faults that have no issue. Examples that give a wrong price:
+14 faults have an open issue with the label [`known-fault`](https://github.com/sourcewithruan/china-part-cost-estimator/issues?q=is%3Aopen+label%3Aknown-fault). Version 7.1.0 corrected 20 faults of 7.0.0. 6 of the 14 came with 7.1.0, and one case of #26. Version 7.1.1 changed only texts and packaging. The others were in 7.0.0 too. The files to repeat them are in [`known-faults/`](known-faults/). The same folder lists other known faults that have no issue. Examples that give a wrong price:
 
 - Bend lines drawn as one rectangle on a DXF layer such as `WINDOW` or `CUTOUTS` are also cut out when they do not meet the cut corners. Put bend lines on a layer named `BEND`.
 - Lines from edge to edge that are not bends, such as the center line of the plate or a saw cut, are counted as bends on a layer such as `BEND_HOLES` or `BEND_CUT`. State the layer: `"dxf_layers": {"BEND_HOLES": "cut"}`.
@@ -226,7 +227,7 @@ For every sheet metal part, compare the number of bends and of cutouts in the re
 ## Reports
 
 - [Wrong reading or wrong price](https://github.com/sourcewithruan/china-part-cost-estimator/issues/new?template=wrong-result.yml)
-- [Real quotation to compare](https://github.com/sourcewithruan/china-part-cost-estimator/issues/new?template=real-quotation.yml): the most useful report. Quotations by factories are what the accuracy test lacks.
+- [Real quotation to compare](https://github.com/sourcewithruan/china-part-cost-estimator/issues/new?template=real-quotation.yml): the most useful report, because the 44 prices of the accuracy test have been used several times.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says what to leave out of a public report.
 

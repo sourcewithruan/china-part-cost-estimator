@@ -47,4 +47,4 @@ Geist 1.800, variable weight, subset of 288 glyphs in WOFF2 format. Copyright 20
 
 ## Published numbers
 
-Rates, durations and holidays come from public pages. A value that was taken from a page names the page and the date on which it was read. Guesses are marked as guesses. 13 factors for the spread of published prices were calculated here from those prices, and 27 densities are common material values without a source. The licenses of this repository do not cover the linked pages. UK bank holidays: contains public sector information licensed under the Open Government Licence v3.0.
+Rates, durations and holidays come from public pages. A value that was taken from a page names the page and the date on which it was read. Guesses are marked as guesses. There are 13 factors for the spread of published prices: 12 were calculated here from those prices, and the 13th, for vacuum casting by an online platform, is partly a guess. 27 densities are common material values without a source. The licenses of this repository do not cover the linked pages. UK bank holidays: contains public sector information licensed under the Open Government Licence v3.0.

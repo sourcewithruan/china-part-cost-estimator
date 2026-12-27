@@ -52,7 +52,7 @@ import {
   CLASSES,
 } from './cost-rates.mjs';
 import { partCost, orderCost, withRange } from './cost-model.mjs';
-import { valueOf, entry, CONSTS } from './cost-consts.mjs';
+import { valueOf, entry, tally, CONSTS } from './cost-consts.mjs';
 import { accuracy, noPlatform, noPlatformText } from './cost-extra.mjs';
 import { ship, partBox } from './cost-ship.mjs';
 import { gaps, request, untranslated, compareQuote, cheaperMode } from './cost-text.mjs';
@@ -152,14 +152,14 @@ const priced = () => ({
 });
 
 let memo = null;
-const grade = (k) => ids.filter((id) => entry(id).evidence === k).length;
+const FROM = tally(ids);
 // The numbers built into the formulas: not on this page, and many of them are guesses.
 const FIXED = Object.keys(CONSTS),
-  FIXED_GUESS = FIXED.filter((id) => entry(id).evidence === 'guess').length;
+  FIXED_GUESS = tally(FIXED).guess;
 const BASIS = () =>
   L(
-    `An estimate from ${ids.length} rates: ${grade('sourced')} from public sources, ${grade('partly_guess')} partly guessed, ${grade('guess')} guessed. Not counted here: ${FIXED.length} fixed numbers in the formulas, ${FIXED_GUESS} of them guesses. It is not a quotation.`,
-    `用 ${ids.length} 项费率估算：${grade('sourced')} 项有公开来源，${grade('partly_guess')} 项部分是猜测，${grade('guess')} 项是猜测。算法里另有 ${FIXED.length} 个固定的数没有算进来，其中 ${FIXED_GUESS} 个是猜的。不是报价。`,
+    `An estimate from ${ids.length} rates: ${FROM.public} from public sources, ${FROM.own} calculated here from published prices, ${FROM.partly_guess} partly guessed, ${FROM.guess} guessed. Not counted here: ${FIXED.length} fixed numbers in the formulas, ${FIXED_GUESS} of them guesses. It is not a quotation.`,
+    `用 ${ids.length} 项费率估算：${FROM.public} 项有公开来源，${FROM.own} 项是这里用公开价算出来的，${FROM.partly_guess} 项部分是猜测，${FROM.guess} 项是猜测。算法里另有 ${FIXED.length} 个固定的数没有算进来，其中 ${FIXED_GUESS} 个是猜的。不是报价。`,
   );
 // Order values that nobody chose: not changed on this page and not stated in the opened project.
 const ORDER = {

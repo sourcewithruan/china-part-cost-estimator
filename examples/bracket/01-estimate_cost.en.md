@@ -26,7 +26,7 @@ First order with the one-time costs that are known: $6,711 for the whole order a
 
 **How exact this method is**
 
-Real prices usually lie in this range per product, without freight: online platform: $21.05 to $173, factory: $16.81 to $194. Milling, online platform: 12 of 12 published prices from 4 websites lie inside such a range. 2 of these prices were kept aside to test the method, and 2 of them lie inside. Milling, factory: 17 of 18 published prices from 8 websites lie inside such a range. 3 of these prices were kept aside to test the method, and 3 of them lie inside. No quotation that a factory sent for a real order has been compared yet.
+Real prices usually lie in this range per product, without freight: online platform: $21.05 to $173, factory: $16.81 to $194. Milling, online platform: 12 of 12 published prices from 4 websites lie in such a range. 2 were kept aside as a test, and 2 of those lie inside. Milling, factory: 17 of 18 published prices from 8 websites lie in such a range. 3 were kept aside as a test, and 3 of those lie inside. The tool was tested with public quotations and payment records, not yet with a factory quotation for our own drawings.
 
 **Possible savings**
 

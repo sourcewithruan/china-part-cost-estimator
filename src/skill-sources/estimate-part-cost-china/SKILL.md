@@ -4,7 +4,7 @@ description: Estimates the factory price and delivered cost of custom parts made
 license: MIT, Copyright (c) 2026 Ruan. The STEP reader is Open CASCADE Technology under LGPL 2.1, see LICENSE-opencascade.txt.
 compatibility: Needs Node.js 22 or newer. Works offline.
 metadata:
-  version: "7.1.0"
+  version: "7.1.1"
 ---
 
 # Cost of custom parts from China
@@ -103,7 +103,7 @@ When nobody has said which one, leave `seller` out. The result then holds both, 
 
 `node scripts/ruan.mjs estimate_cost request.json --format md --lang en` (or `--lang zh`) writes this page. You may pass it on.
 
-Always say that this is an estimate from published prices and not a quotation. It has been compared with published prices of websites, not with quotations for real orders. Do not round the range away, and do not present the middle value as the price.
+Always say that this is an estimate from published prices and not a quotation. The tool was tested with public quotations and payment records, not yet with a factory quotation for our own drawings. Do not round the range away, and do not present the middle value as the price.
 
 ## Replies, quotations, orders, payments
 

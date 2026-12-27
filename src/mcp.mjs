@@ -3,13 +3,13 @@ import { McpServer, fromJsonSchema } from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { FUNCTIONS, schemaOf, runFull, view, TOOL_VERSION } from './api.mjs';
 import { page } from './people.mjs';
-import { nodeEnv } from './env-node.mjs';
+import { nodeEnv, beside } from './env-node.mjs';
 import { IS_READER } from './reader.mjs';
 import { lineFilter, MAX_LINE } from './lines.mjs';
 
 // The functions check every field themselves and name all faults at once, so the package only passes the arguments on.
 const open = { getValidator: () => (input) => ({ valid: true, data: input, errorMessage: undefined }) };
-// The listing stands in every conversation, so it is short: whole sentences from the start of each description, never a part of one, and nested objects as one line of names and types. The complete schemas lie in schema/. Every field is still checked.
+// The listing stands in every conversation, so it is short: whole sentences from the start of each description, never a part of one, and nested objects as one line of names and types. The complete schemas lie in schema/, which every download holds beside the program. Every field is still checked.
 const MAX = 100,
   types = (s) => [].concat(s.type || []).filter((x) => x !== 'null'),
   stem = (t) =>
@@ -98,11 +98,12 @@ export const inputSchema = (name) => {
   return { ...s, properties: { ...s.properties, detail: DETAIL, page: PAGE } };
 };
 
-const GUIDE = `Cost and delivery dates for 1 to 1,000 products with custom parts made in China. Reads local files, sends nothing, uses no network.
+const SCHEMAS = beside('schema'),
+  GUIDE = `Cost and delivery dates for 1 to 1,000 products with custom parts made in China. Reads local files, sends nothing, uses no network.
 Each description starts with when the function is not needed. For a reply of a factory, a quotation or a PDF drawing, read it yourself: no function here does that. What to check before a text is sent or an order is agreed, paid or shipped stands in the skill check-china-factory-order, a list in words without a program.
 estimate_cost and plan_schedule work with or without a project record. A project record is the project.json that the web pages beside this server save.
 Give full file paths. A relative path counts from ${process.cwd()}.
-In the field lists, * means needed, | separates allowed words, num is a number, int a whole number, bool true or false, date YYYY-MM-DD. schema/<function>.request.schema.json beside this server describes every field. A wrong word or a missing field comes back as an error with a pointer and the allowed words; correct it and call again. Never invent a value: null means unknown.
+In the field lists, * means needed, | separates allowed words, num is a number, int a whole number, bool true or false, date YYYY-MM-DD.${SCHEMAS ? ` The files <function>.request.schema.json in ${SCHEMAS} describe every field.` : ''} A wrong word or a missing field comes back as an error with a pointer and the allowed words; correct it and call again. Never invent a value: null means unknown.
 Say to the person that cost and dates are estimates from published numbers, state the range, and name the weakest number.
 Every result has status, answer, assumptions (defaults you did not state), warnings, not_included, questions (whom to ask) and next_step. Results have up to 4,000 characters; "detail": "detailed" gives up to 20,000. "page": "zh" or "en" adds one page in plain words for a person, with the answer in its first sentence.
 This server writes no file. Put record_changes into project.json yourself.

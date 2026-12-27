@@ -1,7 +1,7 @@
 // The frame that every result shares, and the two sizes it comes in.
 import { N } from './text.mjs';
 
-export const TOOL_VERSION = '7.1.0';
+export const TOOL_VERSION = '7.1.1';
 export const LIMITS = { concise: 4000, detailed: 20000 };
 const size = (o) => JSON.stringify(o).length;
 const EMPTY = { inputs_used: {}, assumptions: [], warnings: [], not_included: [], questions: [], next_step: null };
