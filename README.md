@@ -4,7 +4,7 @@ Estimates what a custom part costs to make in China and to ship to you, from a S
 
 The results are estimates, not quotations. Version 7.1.1 is a pre-release with [14 known faults](#known-faults) and smaller ones. [中文](README.zh-CN.md)
 
-<img align="right" width="310" src="docs/cost-page-en.gif" alt="Recording of the cost page. The file enclosure.step is dropped on the page and its drawing appears. Material, finish, quantities, destination and freight are chosen. The page shows $21.50 for one product at 50, delivered, between $14.63 and $32.40, and $4.94 before freight.">
+<a href="docs/cost-page-en.gif"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 679px), (prefers-reduced-motion: reduce) and (min-width: 768px) and (max-width: 939px)" srcset="docs/cost-page-en-still.png" width="100%"><source media="(prefers-reduced-motion: reduce)" srcset="docs/cost-page-en-still.png"><source media="(max-width: 679px), (min-width: 768px) and (max-width: 939px)" srcset="docs/cost-page-en.gif" width="100%"><img align="right" width="310" src="docs/cost-page-en.gif" alt="Recording of the cost page. The file enclosure.step is dropped on the page and its drawing appears. Material, finish, quantities, destination and freight are chosen. The page shows $21.50 for one product at 50, delivered, between $14.63 and $32.40, and $4.94 before freight."></picture></a>
 
 **Example:** a bent aluminum cover, powder coated, 50 pieces. The estimated factory price is **$4.94** each. Delivered by courier to a door in the United States, it is **$21.50** each, with a range of $14.63 to $32.40.
 

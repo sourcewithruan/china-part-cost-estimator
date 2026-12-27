@@ -4,7 +4,7 @@
 
 结果是估价，不是报价。7.1.1 是预发布版，有 [14 条已知问题](#已知问题)，另有一些小问题。
 
-<img align="right" width="310" src="docs/cost-page-zh.gif" alt="算价网页的录屏。把 enclosure.step 拖进网页，出来图形，再选材料、表面处理、数量、目的地和运输。网页显示做 50 套时每套送到 $21.50，区间 $14.63 到 $32.40，运费前 $4.94。">
+<a href="docs/cost-page-zh.gif"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 639px)" srcset="docs/cost-page-zh-still.png" width="100%"><source media="(prefers-reduced-motion: reduce)" srcset="docs/cost-page-zh-still.png"><source media="(max-width: 639px)" srcset="docs/cost-page-zh.gif" width="100%"><img align="right" width="310" src="docs/cost-page-zh.gif" alt="算价网页的录屏。把 enclosure.step 拖进网页，出来图形，再选材料、表面处理、数量、目的地和运输。网页显示做 50 套时每套送到 $21.50，区间 $14.63 到 $32.40，运费前 $4.94。"></picture></a>
 
 **例子：** 一个折弯的铝外壳，喷粉，做 50 件。估算的工厂价每件 **$4.94**。用快递送到美国门口，每件 **$21.50**，这个价的区间是 $14.63 到 $32.40。
 
