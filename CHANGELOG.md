@@ -2,6 +2,10 @@
 
 From 7.0.0 on, the version number follows [Semantic Versioning](https://semver.org/): the first number changes when a field or a function is removed or renamed, the second when results change or something is added, the third for corrections of text and packaging.
 
+## Unreleased
+
+- DXF trays with four bend lines joining the cut corners on the outline layer now keep their holes and windows. The drawings in #26 give one tray each, at the same prices as when the bend lines are on the BEND layer.
+
 ## 7.1.1 - 2026-12-27
 
 Corrects texts and packaging. No price, date, rate or duration changed, and drawings are read as in 7.1.0. The 14 faults with an open issue are still there.

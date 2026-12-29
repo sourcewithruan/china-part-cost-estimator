@@ -1403,6 +1403,16 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
   // On a layer that is named after openings the box is one, unless the layer also holds the outline: then the name is that of the part, such as WINDOW_SILL.
   // It is no opening when its corners meet the cut corners within 2 mm, as bend lines do, or when it is drawn as a centre line or dashed (our own limits).
   const opening = (n) => OPENING_NAME.test(n) && !doc.layers.find((l) => l.name === n)?.both;
+  // If all the stated bends already join the tray's cut corners, a rectangle strictly
+  // inside them is a window even on a generic cut layer. Do not promote it to bends.
+  const insideTray = (l) =>
+    bends === 4 &&
+    outlines.some((frame) => {
+      if (frame.sides.length !== bends || cornersOf(frame.pts, true).length !== bends) return false;
+      if (!l.pts.every((p) => inside(p, frame.pts) && !touches(p, frame.pts, 0.5))) return false;
+      const plate = aroundOf(frame, 0);
+      return plate && frame.sides.every(({ p }) => touches(p, plate.pts, 0.1));
+    });
   for (const n of new Set(cutsRaw.map((c) => c.layer)))
     if (!own(n)) {
       const mine = cutsRaw.filter((c) => c.layer === n),
@@ -1420,7 +1430,8 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
             !amidBends(l) &&
             !s.every((e) => onEdge(e, l.pts)) &&
             !cornersOf(l.pts, true).every((p) => touches(p, o.pts, 0.1)) &&
-            (meets(l, s, 10) > 2 || drawn(l))
+            (meets(l, s, 10) > 2 || drawn(l)) &&
+            !insideTray(l)
           );
         }),
         pane = (l) =>
@@ -1510,10 +1521,13 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
   open = open.filter((o) => o.len > 0.5);
   const marks = holeMarks(loops);
   if (marks.n) issues.push({ code: 'marks', n: marks.n });
-  const parts = marks.loops.length ? groupParts(marks.loops, bendsRaw) : [];
-  let folds = 0;
-  parts.forEach((p, i) => {
-    const on = (q) => p.outer.pts.some((a, k) => segDist(q, a, p.outer.pts[(k + 1) % p.outer.pts.length]) < 0.1),
+  let parts = marks.loops.length ? groupParts(marks.loops, bendsRaw) : [];
+  const polygons = parts.map((p) => p.outer).filter((l) => !l.d),
+    foldLoops = new Set(),
+    folds = [];
+  for (const p of parts) {
+    if (p.outer.d && !p.inners.length) continue;
+    const on = (q) => touches(q, p.outer.pts, 0.1),
       corners = (l) => {
         const c = l.pts.filter((q, k) => {
           const a = l.pts[(k + l.pts.length - 1) % l.pts.length],
@@ -1522,20 +1536,37 @@ export function partsFromDXF(doc, { scale, layers = {}, closeGaps = 0, bends = n
         });
         return !l.d && c.length >= 3 && c.length <= 8 && c.every(on) ? c : null;
       },
-      hit = p.inners.map((l) => ({ l, c: corners(l) })).filter((k) => k.c);
-    if (!hit.length) return;
+      // A loop starting exactly on a cut corner can fall outside the point-in-polygon test.
+      touching = polygons.filter((l) => {
+        if (l.area >= p.outer.area || !l.bb.every((v, k) => (k < 2 ? v > p.bb[k] : v < p.bb[k]))) return false;
+        return (
+          on(l.pts[0]) &&
+          l.pts.every((a, k) => {
+            const b = l.pts[(k + 1) % l.pts.length];
+            return inside([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], p.outer.pts);
+          })
+        );
+      }),
+      hit = p.inners
+        .concat(touching)
+        .map((l) => ({ l, c: corners(l) }))
+        .filter((k) => k.c);
+    if (!hit.length) continue;
     const more = hit
-      .flatMap((k) =>
-        k.c.map((q, j) => {
-          const z = k.c[(j + 1) % k.c.length];
-          return { p: q, q: z, len: hyp(q, z), angle: 90 };
-        }),
-      )
+      .flatMap(({ c }) => sidesOf(c, true))
       .filter((b) => ![0.25, 0.5, 0.75].every((f) => on([b.p[0] + f * (b.q[0] - b.p[0]), b.p[1] + f * (b.q[1] - b.p[1])])));
-    folds += more.length;
-    parts[i] = flatPart({ outer: p.outer, inners: p.inners.filter((l) => !hit.some((k) => k.l === l)), bends: [...p.bendSegs, ...more] });
-  });
-  if (folds) issues.push({ code: 'corner-lines', n: folds });
+    for (const { l } of hit) foldLoops.add(l.pts);
+    for (const { p, q } of more) folds.push({ pts: [p, q] });
+  }
+  if (foldLoops.size) {
+    // A loop of bends is not a cut. Recompute nesting without it so that holes and windows
+    // belong to the tray, and a separate piece inside a window stays a separate piece.
+    parts = groupParts(
+      marks.loops.filter((l) => !foldLoops.has(l.pts)),
+      [...bendsRaw, ...folds],
+    );
+  }
+  if (folds.length) issues.push({ code: 'corner-lines', n: folds.length });
   for (const i of issues)
     if (i.code === 'box-on-cut') {
       i.as = parts.some((p) => p.bb.every((v, k) => Math.abs(v - i.box[k]) < 0.05)) ? 'part' : 'opening';
